@@ -96,6 +96,42 @@ Otvori OBRAZAC JS3100 IZVJEŠTAJ
 
 <div id="status" class="status">Prvo učitaj Excel datoteku.</div>
 </section><section class="panel">
+ <section class="panel no-print">
+  <h2>2. Pretraga radnika</h2>
+
+  <input
+    type="text"
+    id="search"
+    placeholder="Unesi ime, prezime ili JMBG..."
+    oninput="showWorkers()"
+  >
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ime i prezime</th>
+          <th>JMBG</th>
+          <th>Adresa</th>
+          <th>Odabir</th>
+        </tr>
+      </thead>
+      <tbody id="workers"></tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:12px">
+    <button type="button" onclick="moveWorker(-1)" id="prevWorker">
+      ◀ Prethodni radnik
+    </button>
+
+    <button type="button" onclick="moveWorker(1)" id="nextWorker">
+      Sljedeći radnik ▶
+    </button>
+
+    <span id="workerPosition"></span>
+  </div>
+</section>
 <div class="form-paper" id="printForm">
 
 <div class="form-heading">
@@ -342,7 +378,9 @@ Napomena: Ovo je pripremni obrazac koji prati raspored i polja službenog JS3100
 let workbook=null;
 let workers=[];
 let records=[];
-
+let filteredWorkerIndexes=[];
+let currentWorkerPosition=-1;
+ 
 const ids=[
 'jib','naziv','adresaOb','gradPosta','sifraOpcine','telefonOb','emailOb',
 'jmbg','datumRodjenja','prezime','ime','djevojacko','adresa','opcina',
@@ -422,32 +460,99 @@ document.getElementById('excelFile').addEventListener('change',async function(e)
 });
 
 function showWorkers(){
- const q=document.getElementById('search').value.toLowerCase();
- const result=workers.filter(w=>
-  (w.ime+' '+w.prezime+' '+w.jmbg).toLowerCase().includes(q)
- ).slice(0,200);
- document.getElementById('workers').innerHTML=result.map(w=>`
- <tr>
- <td>${safe(w.ime)} ${safe(w.prezime)}</td>
- <td>${safe(w.jmbg)}</td>
- <td>${safe(w.adresa)}</td>
- <td><button onclick="selectWorker(${workers.indexOf(w)})">Odaberi</button></td>
- </tr>`).join('');
+  const q = document.getElementById('search').value
+    .toLowerCase().trim();
+
+  filteredWorkerIndexes = workers
+    .map((w,i)=>i)
+    .filter(i=>{
+      const w=workers[i];
+      return (
+        (w.ime+' '+w.prezime+' '+w.jmbg+' '+w.adresa)
+        .toLowerCase().includes(q)
+      );
+    });
+
+  currentWorkerPosition=-1;
+
+  document.getElementById('workers').innerHTML =
+    filteredWorkerIndexes.map(i=>{
+      const w=workers[i];
+
+      return `
+        <tr>
+          <td>${safe(w.ime)} ${safe(w.prezime)}</td>
+          <td>${safe(w.jmbg)}</td>
+          <td>${safe(w.adresa)}</td>
+          <td>
+            <button onclick="selectWorker(${i})">
+              Odaberi
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+  if(filteredWorkerIndexes.length===0){
+    document.getElementById('workers').innerHTML =
+      '<tr><td colspan="4">Nema pronađenih radnika.</td></tr>';
+  }
+
+  updateWorkerButtons();
 }
 
 function selectWorker(i){
- const w=workers[i];
- const values={
-  ime:w.ime,prezime:w.prezime,jmbg:w.jmbg,adresa:w.adresa,
-  opcina:w.opcina,datumRodjenja:toDateInput(w.datumRodjenja),
-  sprema:w.sprema,zanimanje:w.zanimanje
- };
- Object.entries(values).forEach(([id,value])=>{
-  if(value!==undefined)document.getElementById(id).value=value||'';
- });
- if(w.spol)setRadio('spol',w.spol);
- document.getElementById('formStatus').textContent=
- 'Odabran radnik: '+w.ime+' '+w.prezime;
+  const w=workers[i];
+  if(!w)return;
+
+  currentWorkerPosition=filteredWorkerIndexes.indexOf(i);
+
+  const values={
+    ime:w.ime,
+    prezime:w.prezime,
+    jmbg:w.jmbg,
+    adresa:w.adresa,
+    opcina:w.opcina,
+    datumRodjenja:toDateInput(w.datumRodjenja),
+    sprema:w.sprema,
+    zanimanje:w.zanimanje
+  };
+
+  Object.entries(values).forEach(([id,value])=>{
+    if(value!==undefined){
+      document.getElementById(id).value=value||'';
+    }
+  });
+
+  if(w.spol)setRadio('spol',w.spol);
+
+  document.getElementById('formStatus').textContent=
+    'Odabran radnik: '+w.ime+' '+w.prezime;
+
+  updateWorkerButtons();
+}
+
+function moveWorker(direction){
+  const next=currentWorkerPosition+direction;
+
+  if(next<0 || next>=filteredWorkerIndexes.length)return;
+
+  selectWorker(filteredWorkerIndexes[next]);
+}
+
+function updateWorkerButtons(){
+  const total=filteredWorkerIndexes.length;
+
+  document.getElementById('prevWorker').disabled=
+    currentWorkerPosition<=0;
+
+  document.getElementById('nextWorker').disabled=
+    currentWorkerPosition<0 || currentWorkerPosition>=total-1;
+
+  document.getElementById('workerPosition').textContent=
+    currentWorkerPosition<0
+      ? 'Pronađeno radnika: '+total
+      : 'Radnik '+(currentWorkerPosition+1)+' od '+total;
 }
 function toDateInput(value){
  if(!value)return '';
