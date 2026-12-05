@@ -79,27 +79,23 @@ th{background:#edf2f7}
 <section class="panel no-print">
 <h2>1. Excel baza radnika</h2>
 <p class="small">Sheet1 – radnici. Sheet2 – evidencija prijava i promjena.</p>
+
 <input type="file" id="excelFile" accept=".xlsx,.xls">
-<button class="secondary" onclick="downloadTemplate()">Preuzmi Excel predložak</button>
-<button id="exportBtn" onclick="downloadExcel()" disabled>Preuzmi ažurirani Excel</button>
- <button type="button" onclick="window.open('OBRAZAC_JS3100_IZVJESTAJ.html','_blank')">
-    Otvori OBRAZAC_JS3100_IZVJESTAJ
+
+<button class="secondary" onclick="downloadTemplate()">
+Preuzmi Excel predložak
 </button>
+
+<button id="exportBtn" onclick="downloadExcel()" disabled>
+Preuzmi ažurirani Excel
+</button>
+
+<button type="button" onclick="window.open('./OBRAZAC_JS3100_IZVJESTAJ.html','_blank')">
+Otvori OBRAZAC JS3100 IZVJEŠTAJ
+</button>
+
 <div id="status" class="status">Prvo učitaj Excel datoteku.</div>
-</section>
-
-<section class="panel no-print">
-<h2>2. Pronađi radnika</h2>
-<input id="search" placeholder="Unesi ime, prezime ili JMBG..." oninput="showWorkers()">
-<div class="tablewrap">
-<table>
-<thead><tr><th>Ime i prezime</th><th>JMBG</th><th>Adresa</th><th></th></tr></thead>
-<tbody id="workers"></tbody>
-</table>
-</div>
-</section>
-
-<section class="panel">
+</section><section class="panel">
 <div class="form-paper" id="printForm">
 
 <div class="form-heading">
