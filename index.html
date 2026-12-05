@@ -54,6 +54,17 @@ th{background:#edf2f7}
 <tbody id="workers"></tbody>
 </table>
 </div>
+ <div class="no-print">
+  <button type="button" onclick="moveWorker(-1)" id="prevWorker">
+    ◀ Prethodni radnik
+  </button>
+
+  <button type="button" onclick="moveWorker(1)" id="nextWorker">
+    Sljedeći radnik ▶
+  </button>
+
+  <span id="workerPosition"></span>
+</div>
 </section>
 
 <section>
@@ -81,9 +92,20 @@ th{background:#edf2f7}
 <label>Napomena</label>
 <textarea id="napomena"></textarea>
 <div class="no-print">
-<button onclick="saveRecord()">Sačuvaj u Sheet2</button>
-<button onclick="clearForm()" class="secondary">Očisti obrazac</button>
-<button onclick="window.print()" class="secondary">Štampaj</button>
+<button type="button" onclick="saveRecord()">Sačuvaj u Sheet2</button>
+
+<button type="button" onclick="clearForm()" class="secondary">
+  Očisti obrazac
+</button>
+
+<button type="button" onclick="window.print()" class="secondary">
+  Štampaj ovu stranicu
+</button>
+
+<button type="button"
+ onclick="window.open('./OBRAZAC_JS3100_IZVJESTAJ.html','_blank')">
+  Otvori obrazac za štampanje
+</button>
 </div>
 <p id="formStatus" class="small"></p>
 </section>
@@ -106,176 +128,343 @@ th{background:#edf2f7}
 </main>
 
 <script>
-let workbook=null;
-let workers=[];
-let records=[];
 
-const fields=[
-'ime','prezime','jmbg','adresa','opcina','telefon',
-'vrsta','osnov','datumP','datumK','radno','sprema',
-'naziv','jib','adresaOb','napomena'
+let workbook = null;
+let workers = [];
+let records = [];
+
+let filteredWorkerIndexes = [];
+let currentWorkerPosition = -1;
+let lastFormSnapshot = null;
+
+const fields = [
+  'ime','prezime','jmbg','adresa','opcina','telefon',
+  'vrsta','osnov','datumP','datumK','radno','sprema',
+  'naziv','jib','adresaOb','napomena'
 ];
 
-function norm(x){
- return String(x??'').trim().toLowerCase()
- .replace(/[\s_-]/g,'');
+const RECORD_HEADERS = [
+  'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
+  'Adresa','Općina','Telefon','Osnov osiguranja',
+  'Datum početka','Datum prestanka','Radno vrijeme',
+  'Stručna sprema','Naziv obveznika','JIB',
+  'Adresa obveznika','Napomena'
+];
+
+function norm(x) {
+  return String(x ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .replace(/đ/g,'d')
+    .replace(/[\s_-]/g,'');
 }
 
-function getValue(row,names){
- for(let key of Object.keys(row)){
-  if(names.includes(norm(key)))return row[key]??'';
- }
- return '';
+function getValue(row,names) {
+  for (const key of Object.keys(row)) {
+    if (names.includes(norm(key))) return row[key] ?? '';
+  }
+  return '';
 }
 
-function safe(x){
- return String(x??'').replace(/[&<>"']/g,c=>({
- '&':'&amp;','<':'&lt;','>':'&gt;',
- '"':'&quot;',"'":'&#39;'
- }[c]));
+function safe(x) {
+  return String(x ?? '').replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;',
+    '"':'&quot;',"'":'&#39;'
+  }[c]));
 }
 
-document.getElementById('excelFile').addEventListener('change',async function(e){
- const file=e.target.files[0];
- if(!file)return;
- try{
-  const data=await file.arrayBuffer();
-  workbook=XLSX.read(data,{type:'array'});
-  const sheet=workbook.Sheets['Sheet1']||workbook.Sheets[workbook.SheetNames[0]];
-  const rows=XLSX.utils.sheet_to_json(sheet,{defval:''});
+function formSnapshot() {
+  return JSON.stringify(
+    fields.map(f => document.getElementById(f).value)
+  );
+}
 
-  workers=rows.map(r=>({
-   ime:getValue(r,['ime']),
-   prezime:getValue(r,['prezime']),
-   jmbg:getValue(r,['jmbg','jedinstvenimaticnibroj']),
-   adresa:getValue(r,['adresa','ulica']),
-   opcina:getValue(r,['opcina','opstina']),
-   telefon:getValue(r,['telefon','mobitel'])
-  })).filter(w=>w.ime||w.prezime||w.jmbg);
+function updateSnapshot() {
+  lastFormSnapshot = formSnapshot();
+}
 
-  if(!workbook.Sheets['Sheet2']){
-   workbook.Sheets['Sheet2']=XLSX.utils.aoa_to_sheet([[
-    'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
-    'Adresa','Općina','Telefon','Osnov osiguranja',
-    'Datum početka','Datum prestanka','Radno vrijeme',
-    'Stručna sprema','Naziv obveznika','JIB',
-    'Adresa obveznika','Napomena'
-   ]]);
-   workbook.SheetNames.push('Sheet2');
+function autoSaveCurrent() {
+  if (lastFormSnapshot === null) {
+    updateSnapshot();
+    return;
   }
 
-  records=XLSX.utils.sheet_to_json(workbook.Sheets['Sheet2'],{defval:''});
-  document.getElementById('exportBtn').disabled=false;
-  showWorkers();
-  showRecords();
-  document.getElementById('status').textContent=
-   'Učitano radnika: '+workers.length;
- }catch(err){
-  alert('Greška pri učitavanju: '+err.message);
- }
+  if (formSnapshot() === lastFormSnapshot) return;
+
+  const ime = document.getElementById('ime').value.trim();
+  const prezime = document.getElementById('prezime').value.trim();
+  const jmbg = document.getElementById('jmbg').value.trim();
+
+  if (!ime && !prezime && !jmbg) return;
+
+  saveRecord(true);
+}
+
+document.getElementById('excelFile').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  try {
+    const data = await file.arrayBuffer();
+    workbook = XLSX.read(data,{type:'array'});
+
+    const sheet = workbook.Sheets['Sheet1'] ||
+      workbook.Sheets[workbook.SheetNames[0]];
+
+    const rows = XLSX.utils.sheet_to_json(sheet,{defval:''});
+
+    workers = rows.map(r=>({
+      ime:getValue(r,['ime']),
+      prezime:getValue(r,['prezime']),
+      jmbg:String(getValue(r,['jmbg','jbg','jedinstvenimaticnibroj'])),
+      adresa:getValue(r,['adresa','ulica']),
+      opcina:getValue(r,['opcina','opstina']),
+      telefon:getValue(r,['telefon','mobitel'])
+    })).filter(w=>w.ime||w.prezime||w.jmbg);
+
+    if (!workbook.Sheets['Sheet2']) {
+      workbook.Sheets['Sheet2'] =
+        XLSX.utils.aoa_to_sheet([RECORD_HEADERS]);
+      workbook.SheetNames.push('Sheet2');
+    }
+
+    const oldRows = XLSX.utils.sheet_to_json(
+      workbook.Sheets['Sheet2'],
+      {header:1,defval:''}
+    );
+
+    records = oldRows.slice(1).filter(row =>
+      row.some(value => value !== '')
+    );
+
+    document.getElementById('exportBtn').disabled = false;
+
+    document.getElementById('search').value = '';
+    showWorkers();
+    showRecords();
+    clearFormWithoutSave();
+
+    document.getElementById('status').textContent =
+      'Učitano radnika: '+workers.length;
+
+  } catch(err) {
+    alert('Greška pri učitavanju: '+err.message);
+  }
 });
 
-function showWorkers(){
- const q=document.getElementById('search').value.toLowerCase();
- const result=workers.filter(w=>
-  (w.ime+' '+w.prezime+' '+w.jmbg).toLowerCase().includes(q)
- ).slice(0,300);
+function showWorkers() {
+  const q = document.getElementById('search').value
+    .toLowerCase().trim();
 
- document.getElementById('workers').innerHTML=result.map((w,i)=>`
- <tr>
- <td>${safe(w.ime)} ${safe(w.prezime)}</td>
- <td>${safe(w.jmbg)}</td>
- <td>${safe(w.adresa)}</td>
- <td><button onclick="selectWorker(${workers.indexOf(w)})">Odaberi</button></td>
- </tr>`).join('');
+  filteredWorkerIndexes = workers
+    .map((w,i)=>i)
+    .filter(i=>{
+      const w = workers[i];
+      return (
+        (w.ime+' '+w.prezime+' '+w.jmbg+' '+w.adresa)
+        .toLowerCase().includes(q)
+      );
+    }).slice(0,300);
+
+  currentWorkerPosition = -1;
+
+  document.getElementById('workers').innerHTML =
+    filteredWorkerIndexes.map(i=>{
+      const w = workers[i];
+
+      return `
+        <tr>
+          <td>${safe(w.ime)} ${safe(w.prezime)}</td>
+          <td>${safe(w.jmbg)}</td>
+          <td>${safe(w.adresa)}</td>
+          <td>
+            <button type="button" onclick="selectWorker(${i})">
+              Odaberi
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+  if (filteredWorkerIndexes.length === 0) {
+    document.getElementById('workers').innerHTML =
+      '<tr><td colspan="4">Nema pronađenih radnika.</td></tr>';
+  }
+
+  updateWorkerButtons();
 }
 
-function selectWorker(i){
- const w=workers[i];
- for(const f of ['ime','prezime','jmbg','adresa','opcina','telefon']){
-  document.getElementById(f).value=w[f]||'';
- }
- document.getElementById('formStatus').textContent=
- 'Odabran radnik: '+w.ime+' '+w.prezime;
+function selectWorker(i) {
+  const w = workers[i];
+  if (!w) return;
+
+  // Sačuvaj izmjene prethodnog radnika prije prelaska.
+  autoSaveCurrent();
+
+  // Očisti stari obrazac.
+  clearFormWithoutSave();
+
+  currentWorkerPosition = filteredWorkerIndexes.indexOf(i);
+
+  const values = {
+    ime:w.ime,
+    prezime:w.prezime,
+    jmbg:w.jmbg,
+    adresa:w.adresa,
+    opcina:w.opcina,
+    telefon:w.telefon
+  };
+
+  Object.entries(values).forEach(([id,value])=>{
+    document.getElementById(id).value = value || '';
+  });
+
+  document.getElementById('formStatus').textContent =
+    'Odabran radnik: '+w.ime+' '+w.prezime;
+
+  // Početno stanje novog radnika.
+  updateSnapshot();
+  updateWorkerButtons();
 }
 
-function saveRecord(){
- if(!workbook){
-  alert('Prvo učitaj Excel datoteku.');
-  return;
- }
- const x={};
- fields.forEach(f=>x[f]=document.getElementById(f).value);
- if(!x.ime&&!x.prezime&&!x.jmbg){
-  alert('Unesi ili odaberi radnika.');
-  return;
- }
+function moveWorker(direction) {
+  const next = currentWorkerPosition + direction;
 
- const row=[
-  new Date().toLocaleString('bs-BA'),
-  x.vrsta,x.ime,x.prezime,x.jmbg,x.adresa,x.opcina,
-  x.telefon,x.osnov,x.datumP,x.datumK,x.radno,
-  x.sprema,x.naziv,x.jib,x.adresaOb,x.napomena
- ];
- records.push(row);
+  if (next < 0 || next >= filteredWorkerIndexes.length) return;
 
- const headers=[
-  'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
-  'Adresa','Općina','Telefon','Osnov osiguranja',
-  'Datum početka','Datum prestanka','Radno vrijeme',
-  'Stručna sprema','Naziv obveznika','JIB',
-  'Adresa obveznika','Napomena'
- ];
- workbook.Sheets['Sheet2']=XLSX.utils.aoa_to_sheet([headers,...records]);
- showRecords();
- document.getElementById('formStatus').textContent=
- 'Zapis je dodan. Preuzmi ažurirani Excel da sačuvaš izmjene.';
+  selectWorker(filteredWorkerIndexes[next]);
 }
 
-function showRecords(){
- document.getElementById('records').innerHTML=records.map(r=>`
- <tr>
- <td>${safe(r['Datum unosa']||r[0])}</td>
- <td>${safe(r['Vrsta prijave']||r[1])}</td>
- <td>${safe((r['Ime']||r[2]||'')+' '+(r['Prezime']||r[3]||''))}</td>
- <td>${safe(r['JMBG']||r[4])}</td>
- <td>${safe(r['Datum početka']||r[9])}</td>
- <td>${safe(r['Naziv obveznika']||r[13])}</td>
- </tr>`).join('');
+function updateWorkerButtons() {
+  const total = filteredWorkerIndexes.length;
+
+  const prev = document.getElementById('prevWorker');
+  const next = document.getElementById('nextWorker');
+  const position = document.getElementById('workerPosition');
+
+  if (!prev || !next || !position) return;
+
+  prev.disabled = currentWorkerPosition <= 0;
+
+  next.disabled =
+    currentWorkerPosition < 0 ||
+    currentWorkerPosition >= total-1;
+
+  position.textContent =
+    currentWorkerPosition < 0
+      ? 'Pronađeno radnika: '+total
+      : 'Radnik '+(currentWorkerPosition+1)+' od '+total;
 }
 
-function downloadExcel(){
- if(!workbook)return;
- XLSX.writeFile(workbook,'JS3100E_evidencija_azurirano.xlsx');
- document.getElementById('status').textContent=
- 'Ažurirani Excel je preuzet. Sačuvaj ga na računaru.';
+function saveRecord(auto = false) {
+  if (!workbook) {
+    if (!auto) alert('Prvo učitaj Excel datoteku.');
+    return;
+  }
+
+  if (auto && formSnapshot() === lastFormSnapshot) return;
+
+  const x = {};
+  fields.forEach(f=>{
+    x[f] = document.getElementById(f).value;
+  });
+
+  if (!x.ime && !x.prezime && !x.jmbg) {
+    if (!auto) alert('Unesi ili odaberi radnika.');
+    return;
+  }
+
+  const row = [
+    new Date().toLocaleString('bs-BA'),
+    x.vrsta,x.ime,x.prezime,x.jmbg,x.adresa,x.opcina,
+    x.telefon,x.osnov,x.datumP,x.datumK,x.radno,
+    x.sprema,x.naziv,x.jib,x.adresaOb,x.napomena
+  ];
+
+  records.push(row);
+
+  workbook.Sheets['Sheet2'] =
+    XLSX.utils.aoa_to_sheet([RECORD_HEADERS,...records]);
+
+  showRecords();
+  updateSnapshot();
+
+  document.getElementById('formStatus').textContent =
+    auto
+      ? 'Izmjene su automatski sačuvane u Sheet2.'
+      : 'Zapis je sačuvan u Sheet2. Preuzmi ažurirani Excel.';
 }
 
-function downloadTemplate(){
- const wb=XLSX.utils.book_new();
- const s1=XLSX.utils.aoa_to_sheet([
-  ['Ime','Prezime','JMBG','Adresa','Općina','Telefon'],
-  ['Primjer','Radnik','0000000000000','Primjer adresa','Primjer općina','']
- ]);
- const s2=XLSX.utils.aoa_to_sheet([[
-  'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
-  'Adresa','Općina','Telefon','Osnov osiguranja',
-  'Datum početka','Datum prestanka','Radno vrijeme',
-  'Stručna sprema','Naziv obveznika','JIB',
-  'Adresa obveznika','Napomena'
- ]]);
- XLSX.utils.book_append_sheet(wb,s1,'Sheet1');
- XLSX.utils.book_append_sheet(wb,s2,'Sheet2');
- XLSX.writeFile(wb,'JS3100E_predlozak.xlsx');
+function showRecords() {
+  document.getElementById('records').innerHTML =
+    records.map(r=>`
+      <tr>
+        <td>${safe(r[0])}</td>
+        <td>${safe(r[1])}</td>
+        <td>${safe(r[2]+' '+r[3])}</td>
+        <td>${safe(r[4])}</td>
+        <td>${safe(r[9])}</td>
+        <td>${safe(r[13])}</td>
+      </tr>
+    `).join('');
 }
 
-function clearForm(){
- fields.forEach(f=>{
-  const el=document.getElementById(f);
-  if(el)el.value='';
- });
- document.getElementById('formStatus').textContent='Obrazac očišćen.';
+function clearFormWithoutSave() {
+  fields.forEach(f=>{
+    const el = document.getElementById(f);
+    if (el) el.value = '';
+  });
+
+  document.getElementById('vrsta').value = 'Prijava';
+  updateSnapshot();
 }
+
+function clearForm() {
+  // Prvo sačuvaj eventualne izmjene.
+  autoSaveCurrent();
+
+  clearFormWithoutSave();
+  currentWorkerPosition = -1;
+
+  document.getElementById('formStatus').textContent =
+    'Obrazac je očišćen. Ranije prijave i radnici nisu obrisani.';
+
+  updateWorkerButtons();
+}
+
+function downloadExcel() {
+  if (!workbook) return;
+
+  XLSX.writeFile(
+    workbook,
+    'JS3100E_evidencija_azurirano.xlsx'
+  );
+
+  document.getElementById('status').textContent =
+    'Ažurirani Excel je preuzet. Sačuvaj ga na računaru.';
+}
+
+function downloadTemplate() {
+  const wb = XLSX.utils.book_new();
+
+  const s1 = XLSX.utils.aoa_to_sheet([
+    ['Ime','Prezime','JMBG','Adresa','Općina','Telefon'],
+    ['Primjer','Radnik','0000000000000','Primjer adresa','Primjer općina','']
+  ]);
+
+  const s2 = XLSX.utils.aoa_to_sheet([RECORD_HEADERS]);
+
+  XLSX.utils.book_append_sheet(wb,s1,'Sheet1');
+  XLSX.utils.book_append_sheet(wb,s2,'Sheet2');
+
+  XLSX.writeFile(wb,'JS3100E_predlozak.xlsx');
+}
+
+// Početno stanje obrasca.
+updateSnapshot();
+
 </script>
 </body>
 </html>
