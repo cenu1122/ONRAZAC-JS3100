@@ -3,284 +3,281 @@
 <html lang="bs">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Slanje emaila firmama</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JS3100E - Evidencija radnika</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  padding: 25px;
-  font-family: Arial, sans-serif;
-  background: #f3f5f9;
-}
-
-.container {
-  max-width: 650px;
-  margin: 30px auto;
-  padding: 28px;
-  background: white;
-  border-radius: 14px;
-  box-shadow: 0 5px 25px rgba(0,0,0,.08);
-}
-
-h2 {
-  margin-top: 0;
-  color: #172b4d;
-}
-
-label {
-  display: block;
-  margin-top: 18px;
-  margin-bottom: 7px;
-  font-weight: bold;
-  color: #344054;
-}
-
-input, textarea {
-  width: 100%;
-  padding: 13px;
-  border: 1px solid #d0d5dd;
-  border-radius: 8px;
-  font-size: 15px;
-  outline: none;
-}
-
-input:focus, textarea:focus {
-  border-color: #2563eb;
-}
-
-textarea {
-  min-height: 220px;
-  resize: vertical;
-  line-height: 1.6;
-}
-
-button {
-  width: 100%;
-  margin-top: 23px;
-  padding: 15px;
-  border: none;
-  border-radius: 8px;
-  background: #2563eb;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .6;
-  cursor: not-allowed;
-}
-
-#status {
-  display: none;
-  margin-top: 18px;
-  padding: 13px;
-  border-radius: 8px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.success {
-  display: block !important;
-  background: #dcfce7;
-  color: #166534;
-}
-
-.error {
-  display: block !important;
-  background: #fee2e2;
-  color: #991b1b;
-}
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f1f4f8;margin:0;color:#203047}
+header{background:#173b63;color:white;padding:22px}
+main{max-width:1100px;margin:25px auto;padding:0 15px}
+section{background:white;padding:20px;margin-bottom:18px;border-radius:12px;box-shadow:0 2px 8px #0001}
+h1{margin:0;font-size:24px}h2{font-size:19px;margin-top:0}
+button,.upload{background:#205d91;color:white;border:0;padding:11px 16px;border-radius:7px;cursor:pointer;display:inline-block;margin:4px}
+.secondary{background:#e5edf5;color:#173b63}
+input,select,textarea{width:100%;padding:10px;border:1px solid #ccd5df;border-radius:6px;margin:5px 0 12px}
+label{font-weight:bold;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd}
+th{background:#edf2f7}
+.tablewrap{overflow:auto}
+.status{padding:12px;background:#eaf3fc;border-radius:7px;margin-top:12px}
+.small{font-size:12px;color:#687789}
+@media(max-width:650px){.grid{grid-template-columns:1fr}}
+@media print{header, .no-print{display:none!important}body{background:white}section{box-shadow:none;border:1px solid #ddd}}
 </style>
 </head>
-
 <body>
+<header>
+<h1>JS3100E – Evidencija radnika</h1>
+<p>Lokalni program za evidenciju prijava osiguranja</p>
+</header>
 
-<div class="container">
+<main>
 
-<h2>Slanje emaila firmama</h2>
+<section class="no-print">
+<h2>1. Učitavanje Excel baze radnika</h2>
+<p class="small">Sheet1 sadrži radnike, a Sheet2 evidenciju prijava i izmjena.</p>
+<input type="file" id="excelFile" accept=".xlsx,.xls">
+<button onclick="downloadTemplate()" class="secondary">Preuzmi Excel predložak</button>
+<button onclick="downloadExcel()" id="exportBtn" disabled>Preuzmi ažurirani Excel</button>
+<div id="status" class="status">Učitaj Excel datoteku sa računara.</div>
+</section>
 
-<p>
-Unesi podatke koje želiš poslati.
-Email će biti poslan tačno onako kako ga napišeš.
-</p>
-
-<form id="emailForm">
-
-<label>Email primaoca (firma)</label>
-<input
-  type="email"
-  id="primalac"
-  placeholder="firma@example.com"
-  required
->
-
-<label>Email pošiljaoca</label>
-<input
-  type="email"
-  id="posiljalac"
-  placeholder="mxca@docbuzhzb.com"
-  required
->
-
-<label>Naslov emaila</label>
-<input
-  type="text"
-  id="subject"
-  placeholder="Poslovna ponuda"
-  required
->
-
-<label>Tekst emaila</label>
-<textarea
-  id="tekst"
-  placeholder="Napiši tačno šta želiš poslati firmi..."
-  required
-></textarea>
-
-<button type="submit" id="sendButton">
-POŠALJI EMAIL FIRMI
-</button>
-
-</form>
-
-<div id="status"></div>
-
+<section class="no-print">
+<h2>2. Pretraga radnika</h2>
+<input id="search" placeholder="Ime, prezime ili JMBG..." oninput="showWorkers()">
+<div class="tablewrap">
+<table>
+<thead><tr><th>Ime i prezime</th><th>JMBG</th><th>Adresa</th><th></th></tr></thead>
+<tbody id="workers"></tbody>
+</table>
 </div>
+</section>
 
-<script type="module">
+<section>
+<h2>3. Podaci za JS3100E</h2>
+<div class="grid">
+<div><label>Ime</label><input id="ime"></div>
+<div><label>Prezime</label><input id="prezime"></div>
+<div><label>JMBG</label><input id="jmbg"></div>
+<div><label>Adresa</label><input id="adresa"></div>
+<div><label>Općina</label><input id="opcina"></div>
+<div><label>Telefon</label><input id="telefon"></div>
+<div><label>Vrsta prijave</label>
+<select id="vrsta">
+<option>Prijava</option><option>Promjena</option><option>Odjava</option>
+</select></div>
+<div><label>Osnov osiguranja</label><input id="osnov"></div>
+<div><label>Datum početka</label><input type="date" id="datumP"></div>
+<div><label>Datum prestanka</label><input type="date" id="datumK"></div>
+<div><label>Radno vrijeme</label><input id="radno"></div>
+<div><label>Stručna sprema</label><input id="sprema"></div>
+<div><label>Naziv obveznika</label><input id="naziv"></div>
+<div><label>JIB obveznika</label><input id="jib"></div>
+<div><label>Adresa obveznika</label><input id="adresaOb"></div>
+</div>
+<label>Napomena</label>
+<textarea id="napomena"></textarea>
+<div class="no-print">
+<button onclick="saveRecord()">Sačuvaj u Sheet2</button>
+<button onclick="clearForm()" class="secondary">Očisti obrazac</button>
+<button onclick="window.print()" class="secondary">Štampaj</button>
+</div>
+<p id="formStatus" class="small"></p>
+</section>
 
-// SUPABASE PODACI
+<section class="no-print">
+<h2>4. Evidencija prijava – Sheet2</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Datum unosa</th><th>Vrsta</th><th>Radnik</th><th>JMBG</th><th>Datum početka</th><th>Obveznik</th></tr></thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</section>
 
+<section class="no-print">
+<h2>Važno</h2>
+<p class="small">Nakon svakog unosa preuzmi ažurirani Excel i sačuvaj ga. Sljedeći put učitaj tu ažuriranu datoteku. Nemoj koristiti stvarne lične podatke na javnom računaru. Ova verzija je radni prototip, a ne službeni elektronski obrazac PU FBiH.</p>
+</section>
 
+</main>
 
-// NAZIV TVOJE EDGE FUNKCIJE
-   const SUPABASE_URL =
-      'https://uduwpvdjmanrgpumdrfh.supabase.co';
+<script>
+let workbook=null;
+let workers=[];
+let records=[];
 
+const fields=[
+'ime','prezime','jmbg','adresa','opcina','telefon',
+'vrsta','osnov','datumP','datumK','radno','sprema',
+'naziv','jib','adresaOb','napomena'
+];
 
-    const SUPABASE_ANON_KEY =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVkdXdwdmRqbWFucmdwdW1kcmZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ4MTEwODQsImV4cCI6MjEwMDM4NzA4NH0.zdxIxiCJcaauEP1pm75d1-4YXO1Dn6tsAhZehFh2vsQ';
+function norm(x){
+ return String(x??'').trim().toLowerCase()
+ .replace(/[\s_-]/g,'');
+}
 
-const FUNCTION_NAME =
-  "SALJI_MAIL_FIRMAMA_BEZ_AI_GENERISANJA_PORUKA";
+function getValue(row,names){
+ for(let key of Object.keys(row)){
+  if(names.includes(norm(key)))return row[key]??'';
+ }
+ return '';
+}
 
-// SUPABASE CLIENT
+function safe(x){
+ return String(x??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;',
+ '"':'&quot;',"'":'&#39;'
+ }[c]));
+}
 
-import { createClient } from
-"https://esm.sh/@supabase/supabase-js@2";
+document.getElementById('excelFile').addEventListener('change',async function(e){
+ const file=e.target.files[0];
+ if(!file)return;
+ try{
+  const data=await file.arrayBuffer();
+  workbook=XLSX.read(data,{type:'array'});
+  const sheet=workbook.Sheets['Sheet1']||workbook.Sheets[workbook.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:''});
 
-const supabase = createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
+  workers=rows.map(r=>({
+   ime:getValue(r,['ime']),
+   prezime:getValue(r,['prezime']),
+   jmbg:getValue(r,['jmbg','jedinstvenimaticnibroj']),
+   adresa:getValue(r,['adresa','ulica']),
+   opcina:getValue(r,['opcina','opstina']),
+   telefon:getValue(r,['telefon','mobitel'])
+  })).filter(w=>w.ime||w.prezime||w.jmbg);
 
-const form = document.getElementById("emailForm");
-const button = document.getElementById("sendButton");
-const status = document.getElementById("status");
-
-// SLANJE
-
-form.addEventListener("submit", async (event) => {
-
-  event.preventDefault();
-
-  status.className = "";
-  status.style.display = "none";
-
-  const primalac =
-    document.getElementById("primalac").value.trim();
-
-  const posiljalac =
-    document.getElementById("posiljalac").value.trim();
-
-  const subject =
-    document.getElementById("subject").value;
-
-  const tekst =
-    document.getElementById("tekst").value;
-
-  button.disabled = true;
-  button.textContent = "SLANJE U TOKU...";
-
-  try {
-
-    // PROVJERA PRIJAVE
-
-    const {
-      data: { session },
-      error: sessionError
-    } = await supabase.auth.getSession();
-
-    if (sessionError || !session) {
-      throw new Error(
-        "Moraš biti prijavljen da bi poslao email."
-      );
-    }
-
-    // POZIV EDGE FUNKCIJE
-
-    const { data, error } =
-      await supabase.functions.invoke(
-        FUNCTION_NAME,
-        {
-          body: {
-            action: "POSALJI",
-            primalac: primalac,
-            posiljalac: posiljalac,
-            subject: subject,
-            tekst: tekst
-          }
-        }
-      );
-
-    if (error) {
-      throw new Error(
-        data?.error ||
-        error.message ||
-        "Greška prilikom slanja."
-      );
-    }
-
-    if (!data?.success) {
-      throw new Error(
-        data?.error || "Email nije poslan."
-      );
-    }
-
-    // USPJESNO SLANJE
-
-    status.className = "success";
-
-    status.textContent =
-      "Email je uspješno poslan firmi: " +
-      data.primalac;
-
-    form.reset();
-
-  } catch (error) {
-
-    status.className = "error";
-
-    status.textContent =
-      error.message || "Došlo je do greške.";
-
-  } finally {
-
-    button.disabled = false;
-    button.textContent = "POŠALJI EMAIL FIRMI";
-
+  if(!workbook.Sheets['Sheet2']){
+   workbook.Sheets['Sheet2']=XLSX.utils.aoa_to_sheet([[
+    'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
+    'Adresa','Općina','Telefon','Osnov osiguranja',
+    'Datum početka','Datum prestanka','Radno vrijeme',
+    'Stručna sprema','Naziv obveznika','JIB',
+    'Adresa obveznika','Napomena'
+   ]]);
+   workbook.SheetNames.push('Sheet2');
   }
 
+  records=XLSX.utils.sheet_to_json(workbook.Sheets['Sheet2'],{defval:''});
+  document.getElementById('exportBtn').disabled=false;
+  showWorkers();
+  showRecords();
+  document.getElementById('status').textContent=
+   'Učitano radnika: '+workers.length;
+ }catch(err){
+  alert('Greška pri učitavanju: '+err.message);
+ }
 });
 
-</script>
+function showWorkers(){
+ const q=document.getElementById('search').value.toLowerCase();
+ const result=workers.filter(w=>
+  (w.ime+' '+w.prezime+' '+w.jmbg).toLowerCase().includes(q)
+ ).slice(0,300);
 
+ document.getElementById('workers').innerHTML=result.map((w,i)=>`
+ <tr>
+ <td>${safe(w.ime)} ${safe(w.prezime)}</td>
+ <td>${safe(w.jmbg)}</td>
+ <td>${safe(w.adresa)}</td>
+ <td><button onclick="selectWorker(${workers.indexOf(w)})">Odaberi</button></td>
+ </tr>`).join('');
+}
+
+function selectWorker(i){
+ const w=workers[i];
+ for(const f of ['ime','prezime','jmbg','adresa','opcina','telefon']){
+  document.getElementById(f).value=w[f]||'';
+ }
+ document.getElementById('formStatus').textContent=
+ 'Odabran radnik: '+w.ime+' '+w.prezime;
+}
+
+function saveRecord(){
+ if(!workbook){
+  alert('Prvo učitaj Excel datoteku.');
+  return;
+ }
+ const x={};
+ fields.forEach(f=>x[f]=document.getElementById(f).value);
+ if(!x.ime&&!x.prezime&&!x.jmbg){
+  alert('Unesi ili odaberi radnika.');
+  return;
+ }
+
+ const row=[
+  new Date().toLocaleString('bs-BA'),
+  x.vrsta,x.ime,x.prezime,x.jmbg,x.adresa,x.opcina,
+  x.telefon,x.osnov,x.datumP,x.datumK,x.radno,
+  x.sprema,x.naziv,x.jib,x.adresaOb,x.napomena
+ ];
+ records.push(row);
+
+ const headers=[
+  'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
+  'Adresa','Općina','Telefon','Osnov osiguranja',
+  'Datum početka','Datum prestanka','Radno vrijeme',
+  'Stručna sprema','Naziv obveznika','JIB',
+  'Adresa obveznika','Napomena'
+ ];
+ workbook.Sheets['Sheet2']=XLSX.utils.aoa_to_sheet([headers,...records]);
+ showRecords();
+ document.getElementById('formStatus').textContent=
+ 'Zapis je dodan. Preuzmi ažurirani Excel da sačuvaš izmjene.';
+}
+
+function showRecords(){
+ document.getElementById('records').innerHTML=records.map(r=>`
+ <tr>
+ <td>${safe(r['Datum unosa']||r[0])}</td>
+ <td>${safe(r['Vrsta prijave']||r[1])}</td>
+ <td>${safe((r['Ime']||r[2]||'')+' '+(r['Prezime']||r[3]||''))}</td>
+ <td>${safe(r['JMBG']||r[4])}</td>
+ <td>${safe(r['Datum početka']||r[9])}</td>
+ <td>${safe(r['Naziv obveznika']||r[13])}</td>
+ </tr>`).join('');
+}
+
+function downloadExcel(){
+ if(!workbook)return;
+ XLSX.writeFile(workbook,'JS3100E_evidencija_azurirano.xlsx');
+ document.getElementById('status').textContent=
+ 'Ažurirani Excel je preuzet. Sačuvaj ga na računaru.';
+}
+
+function downloadTemplate(){
+ const wb=XLSX.utils.book_new();
+ const s1=XLSX.utils.aoa_to_sheet([
+  ['Ime','Prezime','JMBG','Adresa','Općina','Telefon'],
+  ['Primjer','Radnik','0000000000000','Primjer adresa','Primjer općina','']
+ ]);
+ const s2=XLSX.utils.aoa_to_sheet([[
+  'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
+  'Adresa','Općina','Telefon','Osnov osiguranja',
+  'Datum početka','Datum prestanka','Radno vrijeme',
+  'Stručna sprema','Naziv obveznika','JIB',
+  'Adresa obveznika','Napomena'
+ ]]);
+ XLSX.utils.book_append_sheet(wb,s1,'Sheet1');
+ XLSX.utils.book_append_sheet(wb,s2,'Sheet2');
+ XLSX.writeFile(wb,'JS3100E_predlozak.xlsx');
+}
+
+function clearForm(){
+ fields.forEach(f=>{
+  const el=document.getElementById(f);
+  if(el)el.value='';
+ });
+ document.getElementById('formStatus').textContent='Obrazac očišćen.';
+}
+</script>
 </body>
 </html>
+
+
