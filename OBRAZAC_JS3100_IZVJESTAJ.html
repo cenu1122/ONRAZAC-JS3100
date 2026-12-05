@@ -105,6 +105,7 @@ Otvori OBRAZAC JS3100 IZVJEŠTAJ
     placeholder="Unesi ime, prezime ili JMBG..."
     oninput="showWorkers()"
   >
+  <p id="workerCount" class="small">Ukupno učitanih radnika: 0</p>
 
   <div class="tablewrap">
     <table>
@@ -113,7 +114,7 @@ Otvori OBRAZAC JS3100 IZVJEŠTAJ
           <th>Ime i prezime</th>
           <th>JMBG</th>
           <th>Adresa</th>
-          <th>Odabir</th>
+          <th>Odabir / štampa</th>
         </tr>
       </thead>
       <tbody id="workers"></tbody>
@@ -431,7 +432,7 @@ document.getElementById('excelFile').addEventListener('change',async function(e)
   workers=rows.map(r=>({
    ime:getValue(r,['ime']),
    prezime:getValue(r,['prezime']),
-   jmbg:String(getValue(r,['jmbg','jedinstvenimaticnibroj'])),
+   jmbg:String(getValue(r,['jmbg','jbg','jedinstvenimaticnibroj'])),
    adresa:getValue(r,['adresa','ulica']),
    opcina:getValue(r,['opcina','opstina']),
    telefon:getValue(r,['telefon','mobitel']),
@@ -454,6 +455,7 @@ document.getElementById('excelFile').addEventListener('change',async function(e)
   showWorkers();
   showRecords();
   document.getElementById('status').textContent='Učitano radnika: '+workers.length;
+  document.getElementById('workerCount').textContent='Ukupno učitanih radnika: '+workers.length;
  }catch(err){
   alert('Greška pri učitavanju: '+err.message);
  }
@@ -485,9 +487,8 @@ function showWorkers(){
           <td>${safe(w.jmbg)}</td>
           <td>${safe(w.adresa)}</td>
           <td>
-            <button onclick="selectWorker(${i})">
-              Odaberi
-            </button>
+            <button onclick="selectWorker(${i})">Odaberi</button>
+            <button onclick="printWorker(${i})" style="background:#16834a">Štampaj obrazac</button>
           </td>
         </tr>
       `;
@@ -498,7 +499,17 @@ function showWorkers(){
       '<tr><td colspan="4">Nema pronađenih radnika.</td></tr>';
   }
 
+  document.getElementById('workerCount').textContent =
+    'Ukupno učitanih radnika: ' + workers.length +
+    ' | Pronađeno u pretrazi: ' + filteredWorkerIndexes.length;
+
   updateWorkerButtons();
+}
+
+function printWorker(i){
+  // Popuni obrazac podacima odabranog radnika, pa otvori dijalog za štampu.
+  selectWorker(i);
+  window.print();
 }
 
 function selectWorker(i){
@@ -620,6 +631,26 @@ function downloadTemplate(){
  XLSX.utils.book_append_sheet(wb,s2,'Sheet2');
  XLSX.writeFile(wb,'JS3100E_predlozak.xlsx');
 }
+function fillFromQueryString(){
+ const params = new URLSearchParams(window.location.search);
+ const map = {
+  ime:'ime', prezime:'prezime', jmbg:'jmbg', adresa:'adresa',
+  opcina:'opcina', telefon:'telefonPopunio', datumRodjenja:'datumRodjenja',
+  sprema:'sprema', zanimanje:'zanimanje', naziv:'naziv', jib:'jib',
+  adresaOb:'adresaOb'
+ };
+ let found = false;
+ Object.entries(map).forEach(([param,id])=>{
+  const value = params.get(param);
+  const el = document.getElementById(id);
+  if(value !== null && el){ el.value = value; found = true; }
+ });
+ if(found){
+  document.getElementById('formStatus').textContent = 'Obrazac je popunjen podacima odabranog radnika.';
+  if(params.get('autoprint') === '1') window.addEventListener('load',()=>window.print());
+ }
+}
+
 function clearForm(){
  ids.forEach(id=>{
   const el=document.getElementById(id);
@@ -629,6 +660,8 @@ function clearForm(){
  setRadio('vrsta','Prijava osiguranja');
  document.getElementById('formStatus').textContent='Obrazac očišćen.';
 }
+
+fillFromQueryString();
 </script>
 </body>
 </html>
