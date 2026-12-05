@@ -1,0 +1,530 @@
+
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JS3100E – Obrazac</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#e9edf2;color:#111;margin:0}
+header{background:#173b63;color:white;padding:15px 22px}
+header h1{margin:0;font-size:22px}
+main{max-width:1200px;margin:20px auto;padding:0 12px}
+.panel{background:white;padding:16px;margin-bottom:15px;border-radius:8px}
+h2{font-size:17px;margin:0 0 12px}
+button,.upload{background:#205d91;color:white;border:0;padding:10px 14px;border-radius:5px;cursor:pointer;margin:4px}
+.secondary{background:#e4ebf2;color:#173b63}
+input,select,textarea{width:100%;padding:8px;border:1px solid #9da9b5;border-radius:3px;font-size:13px}
+label{font-size:11px;font-weight:bold;display:block;margin-bottom:3px}
+.field{min-width:0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:9px 0}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.section-title{background:#dce5ee;border:1px solid #555;padding:7px;font-weight:bold;font-size:13px;margin-top:12px}
+.form-paper{background:white;padding:22px;border:1px solid #777}
+.form-heading{text-align:center;font-size:12px;line-height:1.5}
+.form-heading h2{font-size:18px;margin:8px}
+.form-heading h3{font-size:14px;margin:4px}
+.form-heading p{margin:2px}
+.form-box{border:1px solid #555;padding:9px;margin-top:8px}
+.form-box .grid{margin:7px 0}
+.form-box input,.form-box select,.form-box textarea{border:1px solid #777;border-radius:0}
+.inline-options{display:flex;gap:15px;flex-wrap:wrap;font-size:12px}
+.inline-options label{display:inline-flex;align-items:center;gap:4px}
+.inline-options input{width:auto}
+.small{font-size:12px;color:#657383}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#edf2f7}
+.status{background:#eaf3fc;padding:10px;border-radius:5px;margin-top:8px;font-size:13px}
+.signature-grid{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin-top:20px}
+.signature{border-top:1px solid #555;padding-top:5px;text-align:center;font-size:11px;margin-top:30px}
+@media(max-width:700px){
+ .grid,.grid.two,.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@page{size:A4 portrait;margin:9mm}
+@media print{
+ body{background:white}
+ header,.no-print{display:none!important}
+ main{margin:0;padding:0;max-width:none}
+ .panel{padding:0;margin:0;border:0;border-radius:0}
+ .form-paper{border:0;padding:0}
+ .form-paper input,.form-paper select,.form-paper textarea{
+  color:#000;background:white;font-size:10px;padding:3px
+ }
+ .form-paper label{font-size:9px}
+ .form-paper .section-title{font-size:10px;padding:4px}
+ .form-paper .grid{gap:5px;margin:4px 0}
+ .form-box{padding:5px;margin-top:5px}
+ .form-heading{font-size:10px}
+ .form-heading h2{font-size:15px}
+ .form-heading h3{font-size:11px}
+ .signature-grid{margin-top:10px}
+ .signature{margin-top:22px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>JS3100E – Prijava / Promjena / Odjava osiguranja</h1>
+<p>Lokalna evidencija radnika i priprema obrasca</p>
+</header>
+
+<main>
+
+<section class="panel no-print">
+<h2>1. Excel baza radnika</h2>
+<p class="small">Sheet1 – radnici. Sheet2 – evidencija prijava i promjena.</p>
+<input type="file" id="excelFile" accept=".xlsx,.xls">
+<button class="secondary" onclick="downloadTemplate()">Preuzmi Excel predložak</button>
+<button id="exportBtn" onclick="downloadExcel()" disabled>Preuzmi ažurirani Excel</button>
+<div id="status" class="status">Prvo učitaj Excel datoteku.</div>
+</section>
+
+<section class="panel no-print">
+<h2>2. Pronađi radnika</h2>
+<input id="search" placeholder="Unesi ime, prezime ili JMBG..." oninput="showWorkers()">
+<div class="tablewrap">
+<table>
+<thead><tr><th>Ime i prezime</th><th>JMBG</th><th>Adresa</th><th></th></tr></thead>
+<tbody id="workers"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<div class="form-paper" id="printForm">
+
+<div class="form-heading">
+<p>FEDERACIJA BOSNE I HERCEGOVINE</p>
+<p>FEDERALNO MINISTARSTVO FINANSIJA/FINANCIJA</p>
+<p>POREZNA UPRAVA</p>
+<h2>OBRAZAC JS3100E</h2>
+<h3>PRIJAVA / PROMJENA / ODJAVA OSIGURANJA</h3>
+</div>
+
+<div class="section-title">PRVI DIO – PODACI O OBVEZNIKU UPLATE DOPRINOSA</div>
+<div class="form-box">
+<div class="grid three">
+<div class="field">
+<label>1. JIB</label>
+<input id="jib">
+</div>
+<div class="field" style="grid-column:span 2">
+<label>2. Naziv obveznika uplate doprinosa</label>
+<input id="naziv">
+</div>
+<div class="field" style="grid-column:span 2">
+<label>3. Adresa obveznika uplate doprinosa</label>
+<input id="adresaOb">
+</div>
+<div class="field">
+<label>4. Grad i poštanski broj</label>
+<input id="gradPosta">
+</div>
+<div class="field">
+<label>5. Šifra općine</label>
+<input id="sifraOpcine">
+</div>
+<div class="field" style="grid-column:span 2">
+<label>6. Vrsta prijave</label>
+<div class="inline-options">
+<label><input type="radio" name="vrsta" value="Prijava osiguranja" checked> Prijava</label>
+<label><input type="radio" name="vrsta" value="Promjena podataka o osiguranju"> Promjena</label>
+<label><input type="radio" name="vrsta" value="Odjava osiguranja"> Odjava</label>
+</div>
+</div>
+<div class="field">
+<label>7. Telefon</label>
+<input id="telefonOb">
+</div>
+<div class="field">
+<label>8. E-mail</label>
+<input id="emailOb">
+</div>
+</div>
+</div>
+
+<div class="section-title">DRUGI DIO – PODACI O OSIGURANIKU</div>
+<div class="form-box">
+<div class="grid three">
+<div class="field" style="grid-column:span 2">
+<label>1. JMB ili osobni identifikacijski broj (za strance)</label>
+<input id="jmbg">
+</div>
+<div class="field">
+<label>4. Datum rođenja</label>
+<input type="date" id="datumRodjenja">
+</div>
+<div class="field" style="grid-column:span 2">
+<label>2. Prezime i ime osiguranika</label>
+<div class="grid two">
+<input id="prezime" placeholder="Prezime">
+<input id="ime" placeholder="Ime">
+</div>
+</div>
+<div class="field">
+<label>3. Djevojačko prezime</label>
+<input id="djevojacko">
+</div>
+<div class="field">
+<label>5. Spol</label>
+<div class="inline-options">
+<label><input type="radio" name="spol" value="Ženski"> Ženski</label>
+<label><input type="radio" name="spol" value="Muški"> Muški</label>
+</div>
+</div>
+<div class="field" style="grid-column:span 2">
+<label>6. Adresa prebivališta</label>
+<input id="adresa">
+</div>
+<div class="field">
+<label>7. Općina prebivališta</label>
+<input id="opcina">
+</div>
+<div class="field" style="grid-column:span 2">
+<label>8. Kontakt adresa – ulica i broj</label>
+<input id="kontaktAdresa">
+</div>
+<div class="field">
+<label>9. Poštanski broj i mjesto</label>
+<input id="kontaktMjesto">
+</div>
+<div class="field">
+<label>10. E-mail adresa</label>
+<input id="emailRadnik">
+</div>
+<div class="field" style="grid-column:span 2">
+<label>11. Stručna sprema</label>
+<select id="sprema">
+<option value="">Odaberi</option>
+<option>DR</option><option>MR</option><option>VSS</option>
+<option>VŠS</option><option>SSS</option><option>Niža</option>
+<option>VKV</option><option>KV</option><option>PK</option><option>NK</option>
+</select>
+</div>
+</div>
+</div>
+
+<div class="section-title">TREĆI DIO – PODACI O OSIGURANJU</div>
+<div class="form-box">
+<div class="grid three">
+<div class="field">
+<label>1. Dnevno radno vrijeme – sati</label>
+<input id="sati" type="number" min="0">
+</div>
+<div class="field">
+<label>1. Dnevno radno vrijeme – minuta</label>
+<input id="minute" type="number" min="0" max="59">
+</div>
+<div class="field">
+<label>2. Osnova osiguranja</label>
+<input id="osnov">
+</div>
+<div class="field">
+<label>3. Zanimanje</label>
+<input id="zanimanje">
+</div>
+<div class="field" style="grid-column:span 2">
+<label>4. Stručna sprema koja se traži na radnom mjestu</label>
+<select id="spremaRadno">
+<option value="">Odaberi</option>
+<option>DR</option><option>MR</option><option>VSS</option>
+<option>VŠS</option><option>SSS</option><option>Niža</option>
+<option>VKV</option><option>KV</option><option>PK</option><option>NK</option>
+</select>
+</div>
+<div class="field">
+<label>5. Datum prijave/odjave/promjene osiguranja</label>
+<input type="date" id="datumP">
+</div>
+<div class="field">
+<label>6. Osnov za uplatu doprinosa</label>
+<input id="osnovUplate">
+</div>
+<div class="field">
+<label>7. Šifra radnog mjesta</label>
+<input id="sifraRadnog">
+</div>
+<div class="field">
+<label>7. Stepen uvećanja</label>
+<input id="stepenUvecanja" placeholder="npr. 12/12">
+</div>
+<div class="field">
+<label>Staž sa uvećanim trajanjem</label>
+<select id="stazUvecani">
+<option value="">Odaberi</option>
+<option>Da</option><option>Ne</option>
+</select>
+</div>
+</div>
+<label>Napomena</label>
+<textarea id="napomena" rows="2"></textarea>
+</div>
+
+<div class="section-title">ČETVRTI DIO – POTVRDA I PRIJEM</div>
+<div class="form-box">
+<div class="grid two">
+<div class="field">
+<label>Potpis podnosioca prijave</label>
+<input id="potpisPodnosioca">
+</div>
+<div class="field">
+<label>Datum</label>
+<input type="date" id="datumPotpisa">
+</div>
+<div class="field">
+<label>Ime i prezime lica koje je popunilo prijavu</label>
+<input id="popunio">
+</div>
+<div class="field">
+<label>Potpis osobe koja je popunila prijavu</label>
+<input id="potpisPopunio">
+</div>
+<div class="field">
+<label>Telefonski broj osobe koja je popunila prijavu</label>
+<input id="telefonPopunio">
+</div>
+</div>
+<p style="font-size:10px;margin-top:12px">
+Odgovornost lica koje je popunilo prijavu: Izjavljujem da sam pregledao/la ovu prijavu i da su uneseni podaci, po mom najboljem znanju i vjerovanju, vjerodostojni, tačni i potpuni.
+</p>
+<div class="signature-grid">
+<div class="signature">Ovjera predstavnika obveznika uplate doprinosa</div>
+<div class="signature">Ovjera prijema u Poreznoj upravi</div>
+<div class="signature">Ime i prezime službenika Porezne uprave</div>
+<div class="signature">Potpis službenika Porezne uprave</div>
+</div>
+<div class="grid two">
+<div class="field">
+<label>Datum prijema prijave</label>
+<input id="datumPrijema" type="date">
+</div>
+<div class="field">
+<label>MP</label>
+<input id="mp">
+</div>
+</div>
+</div>
+
+</div>
+
+<div class="no-print" style="margin-top:12px">
+<button onclick="saveRecord()">Sačuvaj u Excel</button>
+<button class="secondary" onclick="clearForm()">Očisti obrazac</button>
+<button class="secondary" onclick="window.print()">Štampaj JS3100E</button>
+<p id="formStatus" class="small"></p>
+</div>
+</section>
+
+<section class="panel no-print">
+<h2>3. Evidencija prijava – Sheet2</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Datum unosa</th><th>Vrsta</th><th>Radnik</th><th>JMBG</th><th>Datum prijave</th><th>Obveznik</th></tr></thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel no-print">
+<p class="small">
+Napomena: Ovo je pripremni obrazac koji prati raspored i polja službenog JS3100E. Nije službeni elektronski sistem Porezne uprave niti garantuje prihvatanje prijave. Prije službene upotrebe provjeri podatke i izgled sa važećim PDF obrascem.
+</p>
+</section>
+
+</main>
+
+<script>
+let workbook=null;
+let workers=[];
+let records=[];
+
+const ids=[
+'jib','naziv','adresaOb','gradPosta','sifraOpcine','telefonOb','emailOb',
+'jmbg','datumRodjenja','prezime','ime','djevojacko','adresa','opcina',
+'kontaktAdresa','kontaktMjesto','emailRadnik','sprema','sati','minute',
+'osnov','zanimanje','spremaRadno','datumP','osnovUplate','sifraRadnog',
+'stepenUvecanja','stazUvecani','napomena','potpisPodnosioca','datumPotpisa',
+'popunio','potpisPopunio','telefonPopunio','datumPrijema','mp'
+];
+
+function norm(x){
+ return String(x??'').trim().toLowerCase().replace(/[\s_\-]/g,'');
+}
+function getValue(row,names){
+ for(const key of Object.keys(row)){
+  if(names.includes(norm(key))) return row[key]??'';
+ }
+ return '';
+}
+function safe(x){
+ return String(x??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+function getRadio(name){
+ return document.querySelector('input[name="'+name+'"]:checked')?.value||'';
+}
+function setRadio(name,value){
+ document.querySelectorAll('input[name="'+name+'"]').forEach(el=>{
+  el.checked=el.value===value;
+ });
+}
+function formData(){
+ const x={};
+ ids.forEach(id=>x[id]=document.getElementById(id)?.value||'');
+ x.vrsta=getRadio('vrsta');
+ x.spol=getRadio('spol');
+ return x;
+}
+
+document.getElementById('excelFile').addEventListener('change',async function(e){
+ const file=e.target.files[0];
+ if(!file)return;
+ try{
+  const data=await file.arrayBuffer();
+  workbook=XLSX.read(data,{type:'array'});
+  const sheet=workbook.Sheets['Sheet1']||workbook.Sheets[workbook.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:''});
+  workers=rows.map(r=>({
+   ime:getValue(r,['ime']),
+   prezime:getValue(r,['prezime']),
+   jmbg:String(getValue(r,['jmbg','jedinstvenimaticnibroj'])),
+   adresa:getValue(r,['adresa','ulica']),
+   opcina:getValue(r,['opcina','opstina']),
+   telefon:getValue(r,['telefon','mobitel']),
+   datumRodjenja:getValue(r,['datumrodjenja']),
+   spol:getValue(r,['spol']),
+   sprema:getValue(r,['strucnasprema','sprema']),
+   zanimanje:getValue(r,['zanimanje'])
+  })).filter(w=>w.ime||w.prezime||w.jmbg);
+
+  if(!workbook.Sheets['Sheet2']){
+   workbook.Sheets['Sheet2']=XLSX.utils.aoa_to_sheet([[
+    'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
+    'Adresa','Općina','Naziv obveznika','JIB',
+    'Datum prijave','Osnova osiguranja','Napomena'
+   ]]);
+   workbook.SheetNames.push('Sheet2');
+  }
+  records=XLSX.utils.sheet_to_json(workbook.Sheets['Sheet2'],{defval:''});
+  document.getElementById('exportBtn').disabled=false;
+  showWorkers();
+  showRecords();
+  document.getElementById('status').textContent='Učitano radnika: '+workers.length;
+ }catch(err){
+  alert('Greška pri učitavanju: '+err.message);
+ }
+});
+
+function showWorkers(){
+ const q=document.getElementById('search').value.toLowerCase();
+ const result=workers.filter(w=>
+  (w.ime+' '+w.prezime+' '+w.jmbg).toLowerCase().includes(q)
+ ).slice(0,200);
+ document.getElementById('workers').innerHTML=result.map(w=>`
+ <tr>
+ <td>${safe(w.ime)} ${safe(w.prezime)}</td>
+ <td>${safe(w.jmbg)}</td>
+ <td>${safe(w.adresa)}</td>
+ <td><button onclick="selectWorker(${workers.indexOf(w)})">Odaberi</button></td>
+ </tr>`).join('');
+}
+
+function selectWorker(i){
+ const w=workers[i];
+ const values={
+  ime:w.ime,prezime:w.prezime,jmbg:w.jmbg,adresa:w.adresa,
+  opcina:w.opcina,datumRodjenja:toDateInput(w.datumRodjenja),
+  sprema:w.sprema,zanimanje:w.zanimanje
+ };
+ Object.entries(values).forEach(([id,value])=>{
+  if(value!==undefined)document.getElementById(id).value=value||'';
+ });
+ if(w.spol)setRadio('spol',w.spol);
+ document.getElementById('formStatus').textContent=
+ 'Odabran radnik: '+w.ime+' '+w.prezime;
+}
+function toDateInput(value){
+ if(!value)return '';
+ if(typeof value==='number'){
+  const d=XLSX.SSF.parse_date_code(value);
+  if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+ }
+ const s=String(value);
+ if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+ return '';
+}
+
+function saveRecord(){
+ if(!workbook){alert('Prvo učitaj Excel datoteku.');return;}
+ const x=formData();
+ if(!x.ime&&!x.prezime&&!x.jmbg){
+  alert('Odaberi ili unesi radnika.');return;
+ }
+ const record={
+  'Datum unosa':new Date().toLocaleString('bs-BA'),
+  'Vrsta prijave':x.vrsta,
+  'Ime':x.ime,'Prezime':x.prezime,'JMBG':x.jmbg,
+  'Adresa':x.adresa,'Općina':x.opcina,
+  'Naziv obveznika':x.naziv,'JIB':x.jib,
+  'Datum prijave':x.datumP,
+  'Osnova osiguranja':x.osnov,
+  'Napomena':x.napomena
+ };
+ records.push(record);
+ workbook.Sheets['Sheet2']=XLSX.utils.json_to_sheet(records);
+ showRecords();
+ document.getElementById('formStatus').textContent=
+ 'Zapis je dodan u evidenciju. Klikni Preuzmi ažurirani Excel da ga sačuvaš.';
+}
+
+function showRecords(){
+ document.getElementById('records').innerHTML=records.map(r=>`
+ <tr>
+ <td>${safe(r['Datum unosa'])}</td>
+ <td>${safe(r['Vrsta prijave'])}</td>
+ <td>${safe((r['Ime']||'')+' '+(r['Prezime']||''))}</td>
+ <td>${safe(r['JMBG'])}</td>
+ <td>${safe(r['Datum prijave'])}</td>
+ <td>${safe(r['Naziv obveznika'])}</td>
+ </tr>`).join('');
+}
+function downloadExcel(){
+ if(!workbook)return;
+ XLSX.writeFile(workbook,'JS3100E_evidencija_azurirano.xlsx');
+ document.getElementById('status').textContent='Ažurirani Excel je preuzet.';
+}
+function downloadTemplate(){
+ if(typeof XLSX==='undefined'){alert('Potrebna je internet veza za Excel biblioteku.');return;}
+ const wb=XLSX.utils.book_new();
+ const s1=XLSX.utils.aoa_to_sheet([[
+  'Ime','Prezime','JMBG','Adresa','Općina','Telefon',
+  'Datum rođenja','Spol','Stručna sprema','Zanimanje'
+ ]]);
+ const s2=XLSX.utils.aoa_to_sheet([[
+  'Datum unosa','Vrsta prijave','Ime','Prezime','JMBG',
+  'Adresa','Općina','Naziv obveznika','JIB',
+  'Datum prijave','Osnova osiguranja','Napomena'
+ ]]);
+ XLSX.utils.book_append_sheet(wb,s1,'Sheet1');
+ XLSX.utils.book_append_sheet(wb,s2,'Sheet2');
+ XLSX.writeFile(wb,'JS3100E_predlozak.xlsx');
+}
+function clearForm(){
+ ids.forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.value='';
+ });
+ document.querySelectorAll('input[name="spol"]').forEach(el=>el.checked=false);
+ setRadio('vrsta','Prijava osiguranja');
+ document.getElementById('formStatus').textContent='Obrazac očišćen.';
+}
+</script>
+</body>
+</html>
