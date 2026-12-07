@@ -255,20 +255,66 @@ textarea {
     margin-bottom: 2px;
 }
 
+
 .part-four {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
+    grid-template-columns: 56% 14% 30%;
     border: 2px solid #111;
+    min-height: 49mm;
 }
 
 .part-four-left {
+    border-right: 1px solid #222;
+    display: flex;
+    flex-direction: column;
+}
+
+.part-four-mp {
     border-right: 2px solid #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    font-size: 12pt;
+    font-weight: bold;
+}
+
+.part-four-mp .mp-date {
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    right: 5px;
+    font-size: 8.5pt;
+    font-weight: normal;
 }
 
 .part-four-right {
     display: flex;
     flex-direction: column;
 }
+
+.four-cell {
+    border-bottom: 1px solid #222;
+    padding: 4px 5px;
+    font-size: 8.5pt;
+    min-height: 12mm;
+    position: relative;
+}
+
+.four-cell:last-child {
+    border-bottom: 0;
+}
+
+.four-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.four-row > div + div {
+    border-left: 1px solid #222;
+}
+
 
 .four-cell {
     border-bottom: 1px solid #222;
@@ -389,13 +435,14 @@ textarea {
 
 </div>
 
+
 <!-- PRVI DIO -->
 
 <div class="part-heading">
     Prvi dio – Podaci o obvezniku uplate doprinosa
 </div>
 
-<table>
+<table class="first-part">
     <colgroup>
         <col style="width:52%">
         <col style="width:21%">
@@ -408,12 +455,12 @@ textarea {
             <input id="jib" class="digit-input jib-input">
         </td>
 
-        <td rowspan="3">
+        <td rowspan="2">
             <span class="field-label">5) Šifra općine</span>
             <input id="sifraOpcine" class="digit-input">
         </td>
 
-        <td rowspan="3">
+        <td rowspan="2">
             <span class="field-label">6) Vrsta prijave</span>
             <div class="check-list">
                 <label>
@@ -444,14 +491,6 @@ textarea {
             <span class="field-label">3) Adresa obveznika uplate doprinosa:</span>
             <input id="adresaOb">
         </td>
-    </tr>
-
-    <tr>
-        <td>
-            <span class="field-label">4) Grad i poštanski broj:</span>
-            <input id="gradPosta">
-        </td>
-
         <td colspan="2">
             <span class="field-label">7) Telefon:</span>
             <input id="telefonOb">
@@ -459,13 +498,17 @@ textarea {
     </tr>
 
     <tr>
-        <td></td>
+        <td>
+            <span class="field-label">4) Grad i poštanski broj:</span>
+            <input id="gradPosta">
+        </td>
         <td colspan="2">
             <span class="field-label">8) E-mail:</span>
             <input id="emailOb">
         </td>
     </tr>
 </table>
+
 
 <!-- DRUGI DIO -->
 
@@ -707,6 +750,7 @@ textarea {
     Četvrti dio – Potvrda i prijem
 </div>
 
+
 <div class="part-four">
 
     <div class="part-four-left">
@@ -725,7 +769,7 @@ textarea {
             </div>
 
             <div class="four-cell">
-                Potpis osobe koja je popunila prijavu:
+                Potpis lica koje je popunilo prijavu:
                 <input id="potpisPopunio">
                 <br>
                 Datum:
@@ -734,7 +778,7 @@ textarea {
         </div>
 
         <div class="four-cell">
-            Telefonski broj osobe koja je popunila prijavu:
+            Telefonski broj lica koje je popunilo prijavu:
             <input id="telefonPopunio">
         </div>
 
@@ -744,6 +788,13 @@ textarea {
             po mom najboljem znanju i vjerovanju, vjerodostojni, tačni i potpuni.
         </div>
 
+    </div>
+
+    <div class="part-four-mp">
+        <div class="mp-date">
+            Datum:
+        </div>
+        MP
     </div>
 
     <div class="part-four-right">
@@ -768,6 +819,7 @@ textarea {
     </div>
 
 </div>
+
 
 <div class="status" id="status"></div>
 
@@ -833,6 +885,7 @@ function setRadio(name, value) {
     }
 }
 
+
 function formatDate(value) {
     if (!value) {
         return "";
@@ -856,6 +909,7 @@ function formatDate(value) {
 
     return s;
 }
+
 
 function fillForm() {
 
