@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="bs">
 <head>
@@ -48,7 +47,7 @@ th{background:#edf2f7}
 .editor-section{border:1px solid #dce3ea;border-radius:6px;padding:13px;margin:12px 0}
 .editor-section h3{margin:0 0 12px;font-size:15px;color:#173b63}
 .notice{background:#fff8e6;border-left:4px solid #d6a32b;padding:10px;font-size:12px;line-height:1.6}
-@media(max-width:650px){table{min-width:850px}}
+@mediamax-width:650px
 </style>
 </head>
 
@@ -197,20 +196,33 @@ const WORKER_LABELS = {
 };
 
 const RECORD_LABELS = {
-  jib:"JIB obveznika", nazivObveznika:"Naziv obveznika",
+  jib:"JIB obveznika",
+  sifraOpcineObveznika:"Šifra općine obveznika",
+  nazivObveznika:"Naziv obveznika",
   adresaObveznika:"Adresa obveznika",
   gradPostaObveznika:"Grad i poštanski broj",
   telefonObveznika:"Telefon obveznika",
   emailObveznika:"Email obveznika",
-  vrstaPrijave:"Vrsta prijave", jmb:"JMB osiguranika",
+  vrstaPrijave:"Vrsta prijave",
+  jmb:"JMB osiguranika",
   imePrezime:"Ime i prezime osiguranika",
   djevojackoPrezime:"Djevojačko prezime",
-  datumRodjenja:"Datum rođenja", spol:"Spol",
+  datumRodjenja:"Datum rođenja",
+  spol:"Spol",
   adresaPrebivalista:"Adresa prebivališta",
   opcinaPrebivalista:"Općina prebivališta",
+  sifraOpcineOsiguranika:"Šifra općine osiguranika",
+  kontaktAdresa:"Kontakt adresa (ulica i broj)",
+  kontaktMjestoPosta:"Kontakt adresa (poštanski broj i mjesto)",
   emailOsiguranika:"Email osiguranika",
+  strucnaSprema:"Stručna sprema",
+  radniSati:"Dnevno radno vrijeme – sati",
+  radneMinute:"Dnevno radno vrijeme – minute",
   osnovOsiguranja:"Osnov osiguranja",
-  zanimanje:"Zanimanje", datumPrijave:"Datum prijave"
+  zanimanje:"Zanimanje",
+  trazenaSprema:"Tražena stručna sprema",
+  datumPrijave:"Datum prijave",
+  osnovUplate:"Osnov za uplatu doprinosa"
 };
 
 function persistData() {
@@ -285,27 +297,54 @@ function parseDate8(d) {
   return d.length >= 8 ? `${d.slice(4,8)}-${d.slice(2,4)}-${d.slice(0,2)}` : "";
 }
 
-/* Parser za postojeće JS3100 Excel obrasce */
+/* Prošireni parser za postojeće JS3100 Excel obrasce */
 function izdvojiJs3100Podatke(ws,nazivFajla,nazivLista) {
   const range = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
   const zapis = {
     id:`${nazivFajla}::${nazivLista}`,
-    izvorFajl:nazivFajla, list:nazivLista,
-    jib:"", nazivObveznika:"", adresaObveznika:"",
-    gradPostaObveznika:"", telefonObveznika:"",
-    emailObveznika:"", vrstaPrijave:"", jmb:"",
-    imePrezime:"", djevojackoPrezime:"", datumRodjenja:"",
-    spol:"", adresaPrebivalista:"", opcinaPrebivalista:"",
-    emailOsiguranika:"", osnovOsiguranja:"",
-    zanimanje:"", datumPrijave:""
+    izvorFajl:nazivFajla,
+    list:nazivLista,
+    jib:"",
+    sifraOpcineObveznika:"",
+    nazivObveznika:"",
+    adresaObveznika:"",
+    gradPostaObveznika:"",
+    telefonObveznika:"",
+    emailObveznika:"",
+    vrstaPrijave:"",
+    jmb:"",
+    imePrezime:"",
+    djevojackoPrezime:"",
+    datumRodjenja:"",
+    spol:"",
+    adresaPrebivalista:"",
+    opcinaPrebivalista:"",
+    sifraOpcineOsiguranika:"",
+    kontaktAdresa:"",
+    kontaktMjestoPosta:"",
+    emailOsiguranika:"",
+    strucnaSprema:"",
+    radniSati:"",
+    radneMinute:"",
+    osnovOsiguranja:"",
+    zanimanje:"",
+    trazenaSprema:"",
+    datumPrijave:"",
+    osnovUplate:""
   };
 
+  const nivoiSpreme = [
+    ["DR", 35], ["MR", 44], ["VSS", 53], ["VŠS", 62], ["SSS", 71],
+    ["NIŽA", 80], ["VKV", 89], ["KV", 98], ["PK", 107], ["NK", 116]
+  ];
+
   for (let r=range.s.r;r<=range.e.r;r++) {
-    for (let c=range.s.c;c<=Math.min(range.e.c,45);c++) {
+    for (let c=range.s.c;c<=Math.min(range.e.c,50);c++) {
       const t=cellVal(ws,r,c).toLowerCase();
       if (!t) continue;
 
       if (t.includes("1) jib")) zapis.jib=digitsInRow(ws,r+2,0,40).slice(0,13);
+      if (t.includes("5) šifra općine")) zapis.sifraOpcineObveznika=digitsInRow(ws,r+3,45,65).slice(0,3);
 
       if (t.includes("naziv obveznika")) {
         for(let rr=r+1;rr<=r+6;rr++){
@@ -348,10 +387,44 @@ function izdvojiJs3100Podatke(ws,nazivFajla,nazivLista) {
         }
       }
 
+      if (t.includes("šifra općine:") && r>70) {
+        zapis.sifraOpcineOsiguranika=digitsInRow(ws,r,55,80).slice(0,3);
+      }
+
+      if (t.includes("kontakt adresa - ulica")) {
+        zapis.kontaktAdresa=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+      }
+
+      if (t.includes("kontakt adresa - poštanski")) {
+        zapis.kontaktMjestoPosta=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+      }
+
       if (t.includes("e-mail adresa")) zapis.emailOsiguranika=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+
+      if (t.includes("stručna sprema") && !t.includes("traži")) {
+        for (const [naziv, col] of nivoiSpreme) {
+          const m = (cellVal(ws,r+1,col) || cellVal(ws,r,col+1)).toLowerCase();
+          if (m==="x") { zapis.strucnaSprema=naziv; break; }
+        }
+      }
+
+      if (t.includes("dnevno radno vrijeme")) {
+        zapis.radniSati=digitsInRow(ws,r+1,45,65).slice(0,2);
+        zapis.radneMinute=digitsInRow(ws,r+1,70,90).slice(0,2);
+      }
+
       if (t.includes("osnova osiguranja")) zapis.osnovOsiguranja=cellVal(ws,r,37)||cellVal(ws,r+1,37);
       if (t==="zanimanje") zapis.zanimanje=cellVal(ws,r,37)||cellVal(ws,r+1,37);
+
+      if (t.includes("stručna sprema koja se traži")) {
+        for (const [naziv, col] of nivoiSpreme) {
+          const m = (cellVal(ws,r+1,col) || cellVal(ws,r,col+1)).toLowerCase();
+          if (m==="x") { zapis.trazenaSprema=naziv; break; }
+        }
+      }
+
       if (t.includes("datum prijave")) zapis.datumPrijave=parseDate8(digitsInRow(ws,r+1,35,80));
+      if (t.includes("osnov za uplatu doprinosa")) zapis.osnovUplate=cellVal(ws,r,37)||cellVal(ws,r+1,37);
     }
 
     if(r<=15){
@@ -427,10 +500,10 @@ async function importExcelFiles(fileList,replaceExisting=false) {
               jmbg:zapis.jmb,
               adresa:zapis.adresaPrebivalista,
               opcina:zapis.opcinaPrebivalista,
-              telefon:"",
+              telefon:zapis.telefonObveznika||"",
               datumRodjenja:zapis.datumRodjenja,
               spol:zapis.spol,
-              sprema:"",
+              sprema:zapis.strucnaSprema||"",
               zanimanje:zapis.zanimanje,
               djevojacko:zapis.djevojackoPrezime,
               email:zapis.emailOsiguranika
@@ -744,7 +817,6 @@ function saveEditorToMemory(showMessage=true) {
     }
   });
 
-  // Usklađivanje osnovnih podataka radnika sa povezanim JS3100 zapisom.
   if(w.recordId){
     const record=records.find(r=>r.id===w.recordId);
     if(record){
@@ -756,6 +828,7 @@ function saveEditorToMemory(showMessage=true) {
       record.adresaPrebivalista=w.adresa||record.adresaPrebivalista;
       record.opcinaPrebivalista=w.opcina||record.opcinaPrebivalista;
       record.emailOsiguranika=w.email||record.emailOsiguranika;
+      record.strucnaSprema=w.sprema||record.strucnaSprema;
       record.zanimanje=w.zanimanje||record.zanimanje;
     }
   }
@@ -790,7 +863,6 @@ function makeFormParams(w) {
     vrsta:selectedVrsta, datumUnosa:today
   };
 
-  // Ako radnik ima povezani JS3100 zapis, dodaj i njegova polja u parametre.
   if(w.recordId){
     const record=records.find(r=>r.id===w.recordId);
     if(record){
@@ -868,51 +940,61 @@ function downloadTemplate() {
   ];
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"Sheet1");
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Datum unosa","Ime","Prezime","JMBG","Vrsta prijave","Datum prijave"]]),"Sheet2");
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.aoa_to_sheet([["Datum unosa","Ime","Prezime","JMBG","Vrsta prijave","Datum prijave"]]),
+    "Sheet2"
+  );
   XLSX.writeFile(wb,"Excel_predlozak_radnici.xlsx");
 }
 
 function downloadExcel() {
   if(!workers.length) return;
+
   const rows=[
     ["Ime","Prezime","JMBG","Datum rođenja","Spol","Adresa","Općina","Telefon","Stručna sprema","Zanimanje","Djevojačko prezime","Email"],
     ...workers.map(w=>[
-      w.ime||"",w.prezime||"",w.jmbg||"",w.datumRodjenja||"",
-      w.spol||"",w.adresa||"",w.opcina||"",w.telefon||"",
-      w.sprema||"",w.zanimanje||"",w.djevojacko||"",w.email||""
+      w.ime||"", w.prezime||"", w.jmbg||"", w.datumRodjenja||"", w.spol||"",
+      w.adresa||"", w.opcina||"", w.telefon||"", w.sprema||"",
+      w.zanimanje||"", w.djevojacko||"", w.email||""
     ])
   ];
+
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"Sheet1");
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Datum unosa","Ime","Prezime","JMBG","Vrsta prijave","Datum prijave"]]),"Sheet2");
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.aoa_to_sheet([["Datum unosa","Ime","Prezime","JMBG","Vrsta prijave","Datum prijave"]]),
+    "Sheet2"
+  );
   XLSX.writeFile(wb,"Evidencija_radnika_JS3100E.xlsx");
 }
 
-window.addEventListener("DOMContentLoaded",()=>{
+window.addEventListener("DOMContentLoaded",function(){
   try{
     const savedVrsta=localStorage.getItem(STORAGE_VRSTA_KEY);
-    setVrsta(savedVrsta==="odjava"?"odjava":"prijava");
+    if(savedVrsta==="odjava" || savedVrsta==="prijava") setVrsta(savedVrsta);
+    else setVrsta(selectedVrsta);
 
-    workers=readStoredJson(STORAGE_WORKERS_KEY,[]);
-    records=readStoredJson(STORAGE_ZAPISI_KEY,[]);
-    if(!Array.isArray(workers)) workers=[];
-    if(!Array.isArray(records)) records=[];
+    const savedWorkers=readStoredJson(STORAGE_WORKERS_KEY,[]);
+    if(Array.isArray(savedWorkers)) workers=savedWorkers;
 
-    const savedFile=readStoredJson(STORAGE_FILE_KEY,null);
-    if(savedFile) displayFileInfo(savedFile,true);
+    const savedRecords=readStoredJson(STORAGE_ZAPISI_KEY,[]);
+    if(Array.isArray(savedRecords)) records=savedRecords;
 
-    if(workers.length){
+    if(workers.length>0){
       currentWorkerIndex=0;
       document.getElementById("exportBtn").disabled=false;
       document.getElementById("status").textContent=
-        `Automatski učitano iz memorije preglednika: ${workers.length} radnika (${records.length} JS3100 zapisa).`;
+        `Automatski učitano iz memorije preglednika: ${workers.length} radnika | ${records.length} JS3100 zapisa.`;
+      showWorkers();
+      renderWorkerEditor();
     }
 
-    showWorkers();
-    renderWorkerEditor();
+    const savedFile=readStoredJson(STORAGE_FILE_KEY,null);
+    if(savedFile) displayFileInfo(savedFile,true);
   }catch(err){
-    console.warn("Nije moguće učitati zapamćene podatke.",err);
-    alert("Greška pri učitavanju sačuvanih podataka: "+err.message);
+    console.warn("Nije moguće prikazati zapamćene podatke.",err);
   }
 });
 </script>
