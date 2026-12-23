@@ -3,971 +3,833 @@
 <html lang="bs">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Obrazac JS3100E</title>
 
 <style>
+@page {
+  size: A4 portrait;
+  margin: 7mm;
+}
+
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 body {
-    margin: 0;
-    padding: 15px;
-    background: #e9edf2;
-    color: #111;
-    font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 15px;
+  background: #e8e8e8;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #111;
+  font-size: 9px;
 }
 
-.toolbar {
-    width: 210mm;
-    max-width: 100%;
-    margin: 0 auto 12px;
-    text-align: right;
+.sheet {
+  width: 196mm;
+  min-height: 283mm;
+  margin: auto;
+  padding: 4mm;
+  background: white;
+  border: 1px solid #aaa;
 }
-
-button {
-    background: #205d91;
-    color: white;
-    border: 0;
-    padding: 10px 16px;
-    border-radius: 4px;
-    cursor: pointer;
-    margin-left: 5px;
-}
-
-.paper {
-    width: 210mm;
-    min-height: 297mm;
-    margin: auto;
-    padding: 7mm 9mm;
-    background: white;
-    border: 1px solid #aaa;
-    font-family: "Times New Roman", serif;
-    font-size: 10pt;
-}
-
-/* ZAGLAVLJE – TRI KOLONE JEDNA PORED DRUGE */
 
 .header {
-    display: grid;
-    grid-template-columns: 1fr 1.15fr 0.8fr;
-    border: 2px solid #111;
-    min-height: 22mm;
-    margin-bottom: 2mm;
+  position: relative;
+  text-align: center;
+  line-height: 1.35;
+  margin-bottom: 5px;
 }
 
-.header-cell {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 4px;
-    font-weight: bold;
-    line-height: 1.2;
-    font-size: 10pt;
-    min-width: 0;
+.header strong {
+  display: block;
+  font-size: 10px;
 }
 
-.header-cell + .header-cell {
-    border-left: 2px solid #111;
+.header .form-title {
+  font-size: 17px;
+  font-weight: bold;
+  margin-top: 5px;
 }
 
-.header-left {
-    flex-direction: column;
-    align-items: center;
+.barcode {
+  position: absolute;
+  right: 0;
+  top: 20px;
+  width: 42mm;
+  height: 15mm;
+  border: 1px solid #333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
 }
 
-.header-left div {
-    margin: 1px 0;
+.section-title {
+  background: #e5e5e5;
+  border: 1px solid #222;
+  padding: 4px 5px;
+  font-weight: bold;
+  font-size: 10px;
+  margin-top: 5px;
 }
-
-.header-center {
-    font-size: 14pt;
-    flex-direction: column;
-}
-
-.header-center .subtitle {
-    font-size: 10pt;
-    margin-top: 4px;
-}
-
-.header-barcode {
-    flex-direction: column;
-}
-
-.barcode-label {
-    font-size: 12pt;
-    font-weight: bold;
-}
-
-/* NASLOVI DIJELOVA */
-
-.part-heading {
-    text-align: center;
-    font-weight: bold;
-    font-size: 10pt;
-    margin: 3px 0 2px;
-}
-
-/* TABELE */
 
 table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    border: 2px solid #111;
-    margin-bottom: 2mm;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-td {
-    border: 1px solid #222;
-    padding: 3px 5px;
-    vertical-align: middle;
+td, th {
+  border: 1px solid #333;
+  padding: 3px 4px;
+  vertical-align: middle;
 }
 
-.field-label {
-    display: block;
-    font-size: 9pt;
-    line-height: 1.15;
-    margin-bottom: 2px;
+.label {
+  font-weight: normal;
+  display: block;
+  margin-bottom: 3px;
 }
 
-input,
-select,
-textarea {
-    width: 100%;
-    border: 0;
-    outline: none;
-    background: transparent;
-    color: #111;
-    font-family: Arial, sans-serif;
-    font-size: 10pt;
-    padding: 2px;
-    min-width: 0;
+.field {
+  width: 100%;
+  min-width: 0;
+  height: 19px;
+  border: 0;
+  border-bottom: 1px solid #555;
+  outline: none;
+  font: inherit;
+  background: transparent;
+  padding: 1px 3px;
 }
 
-input {
-    height: 20px;
+.field:focus {
+  background: #fffde7;
 }
 
-textarea {
-    resize: none;
-    height: 28px;
+.small-field {
+  width: 55px;
+  height: 18px;
+  border: 0;
+  border-bottom: 1px solid #555;
+  outline: none;
+  font: inherit;
+  background: transparent;
 }
 
-/* POLJA ZA BROJEVE I ŠIFRE */
-
-.digit-input {
-    border: 1px solid #222;
-    height: 22px;
-    letter-spacing: 3px;
-    padding-left: 4px;
-    font-family: Arial, sans-serif;
-    background: white;
+.digits {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+  flex-wrap: nowrap;
 }
 
-.jib-input {
-    max-width: 100%;
-    letter-spacing: 4px;
+.digit {
+  width: 13px;
+  height: 19px;
+  min-width: 0;
+  padding: 0;
+  text-align: center;
+  border: 1px solid #333;
+  border-radius: 0;
+  font: 10px Arial;
+  background: white;
+  outline: none;
 }
 
-/* VRSTA PRIJAVE */
-
-.check-list {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 8pt;
+.digit:focus {
+  background: #fff5cc;
 }
 
-.check-list label {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-weight: normal;
-    white-space: normal;
+.digits.medium .digit {
+  width: 15px;
+  height: 20px;
 }
 
-.check-list input {
-    width: 13px;
-    height: 13px;
-    margin: 0;
-    flex-shrink: 0;
+.digits.small .digit {
+  width: 12px;
+  height: 17px;
+  font-size: 9px;
 }
 
-/* SPOL */
-
-.sex-options {
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    font-weight: bold;
+.date-box {
+  display: flex;
+  align-items: center;
+  gap: 3px;
 }
 
-.sex-options label {
-    display: flex;
-    align-items: center;
-    gap: 5px;
+.date-box input {
+  width: 23px;
+  height: 19px;
+  text-align: center;
+  border: 1px solid #333;
+  border-radius: 0;
+  font: 10px Arial;
 }
 
-.sex-options input {
-    width: 14px;
-    height: 14px;
+.date-box input.year {
+  width: 39px;
 }
 
-/* STRUČNA SPREMA */
+.date-box span {
+  font-weight: bold;
+}
+
+.radio-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  min-height: 20px;
+}
+
+.radio-line label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  margin: 0;
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inline label {
+  white-space: nowrap;
+}
 
 .education {
-    display: grid;
-    grid-template-columns: repeat(10, 1fr);
-    text-align: center;
-    font-size: 8pt;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
 }
 
 .education label {
-    border-right: 1px solid #222;
-    padding: 5px 1px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 2px;
-    white-space: nowrap;
+  white-space: nowrap;
 }
 
-.education label:last-child {
-    border-right: 0;
+.signature {
+  height: 38px;
 }
 
-.education input {
-    width: 11px;
-    height: 11px;
-    margin: 0;
-}
-
-/* ČETVRTI DIO */
-
-.part-four-head {
-    text-align: center;
-    font-weight: bold;
-    font-size: 10pt;
-    margin-top: 3mm;
-    margin-bottom: 2px;
-}
-
-
-.part-four {
-    display: grid;
-    grid-template-columns: 56% 14% 30%;
-    border: 2px solid #111;
-    min-height: 49mm;
-}
-
-.part-four-left {
-    border-right: 1px solid #222;
-    display: flex;
-    flex-direction: column;
-}
-
-.part-four-mp {
-    border-right: 2px solid #111;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    font-size: 12pt;
-    font-weight: bold;
-}
-
-.part-four-mp .mp-date {
-    position: absolute;
-    top: 4px;
-    left: 5px;
-    right: 5px;
-    font-size: 8.5pt;
-    font-weight: normal;
-}
-
-.part-four-right {
-    display: flex;
-    flex-direction: column;
-}
-
-
-
-.four-cell {
-    border-bottom: 1px solid #222;
-    padding: 4px 5px;
-    font-size: 8.5pt;
-    min-height: 12mm;
-    position: relative;
-}
-
-.four-cell:last-child {
-    border-bottom: 0;
-}
-
-.four-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-}
-
-.four-row > div + div {
-    border-left: 1px solid #222;
+.signature-line {
+  border-bottom: 1px solid #333;
+  height: 23px;
+  margin-top: 4px;
 }
 
 .note {
-    font-size: 8pt;
-    line-height: 1.2;
+  font-size: 8px;
+  line-height: 1.25;
 }
 
-.status {
-    font-family: Arial, sans-serif;
-    font-size: 11px;
-    color: #245b34;
-    margin-top: 8px;
+.center {
+  text-align: center;
 }
 
-/* ŠTAMPA */
-
-@page {
-    size: A4 portrait;
-    margin: 0;
+.no-border {
+  border: 0 !important;
 }
 
 @media print {
-    body {
-        background: white;
-        padding: 0;
-    }
+  body {
+    padding: 0;
+    background: white;
+  }
 
-    .toolbar,
-    .status {
-        display: none !important;
-    }
+  .sheet {
+    width: 196mm;
+    min-height: 283mm;
+    margin: 0;
+    padding: 4mm;
+    border: 0;
+  }
 
-    .paper {
-        width: 210mm;
-        min-height: 297mm;
-        margin: 0;
-        padding: 7mm 9mm;
-        border: 0;
-    }
+  .field:focus,
+  .digit:focus {
+    background: transparent;
+  }
 
-    input,
-    select,
-    textarea {
-        print-color-adjust: exact;
-        -webkit-print-color-adjust: exact;
-    }
-}
-
-@media screen and (max-width: 800px) {
-    body {
-        padding: 5px;
-    }
-
-    .paper {
-        width: 100%;
-        min-height: 0;
-        padding: 10px;
-    }
-
-    .header {
-        grid-template-columns: 1fr 1.15fr 0.8fr;
-    }
+  button {
+    display: none !important;
+  }
 }
 </style>
 </head>
 
 <body>
 
-<div class="toolbar">
-    <button type="button" onclick="window.print()">ŠTAMPAJ JS3100E</button>
-    <button type="button" onclick="history.back()">NAZAD</button>
-</div>
+<div class="sheet">
 
-<div class="paper">
+  <div class="header">
+    <strong>FEDERACIJA BOSNE I HERCEGOVINE</strong>
+    <strong>Federalno ministarstvo finansija/financija</strong>
+    <strong>POREZNA UPRAVA</strong>
 
-<!-- ZAGLAVLJE – TRI VODORAVNE KOLONE -->
+    <div class="form-title">OBRAZAC JS3100E</div>
+    <strong>Prijava / Promjena / Odjava osiguranja</strong>
 
-<div class="header">
+    <div class="barcode">BAR KOD</div>
+  </div>
 
-    <div class="header-cell header-left">
-        <div>Federacija Bosne i Hercegovine</div>
-        <div>Federalno ministarstvo</div>
-        <div>finansija/financija</div>
-        <div>Porezna uprava</div>
-    </div>
+  <!-- PRVI DIO -->
+  <div class="section-title">
+    PRVI DIO – PODACI O OBVEZNIKU UPLATE DOPRINOSA
+  </div>
 
-    <div class="header-cell header-center">
-        <div>Obrazac JS3100E</div>
-        <div class="subtitle">
-            Prijava/Promjena/Odjava<br>
-            osiguranja
-        </div>
-    </div>
-
-    <div class="header-cell header-barcode">
-        <span class="barcode-label">Bar kod</span>
-    </div>
-
-</div>
-
-
-
-<!-- PRVI DIO -->
-
-<div class="part-heading">
-    Prvi dio – Podaci o obvezniku uplate doprinosa
-</div>
-
-<table class="first-part">
+  <table>
     <colgroup>
-        <col style="width:52%">
-        <col style="width:21%">
-        <col style="width:27%">
+      <col style="width:43%">
+      <col style="width:35%">
+      <col style="width:22%">
     </colgroup>
 
     <tr>
-        <td>
-            <span class="field-label">1) JIB</span>
-            <input id="jib" class="digit-input jib-input">
-        </td>
-
-        <td rowspan="2">
-            <span class="field-label">5) Šifra općine</span>
-            <input id="sifraOpcine" class="digit-input">
-        </td>
-
-        <td rowspan="2">
-            <span class="field-label">6) Vrsta prijave</span>
-            <div class="check-list">
-                <label>
-                    <input type="radio" name="vrsta" value="Prijava osiguranja" checked>
-                    Prijava osiguranja
-                </label>
-                <label>
-                    <input type="radio" name="vrsta" value="Promjena podataka o osiguranju">
-                    Promjena podataka o osiguranju
-                </label>
-                <label>
-                    <input type="radio" name="vrsta" value="Odjava osiguranja">
-                    Odjava osiguranja
-                </label>
-            </div>
-        </td>
+      <td>
+        <span class="label">1) JIB/JMB</span>
+        <div class="digits" data-digits="jib" data-length="13"></div>
+      </td>
+      <td>
+        <span class="label">5) Šifra općine</span>
+        <div class="digits small" data-digits="sifraOpcine" data-length="3"></div>
+      </td>
+      <td>
+        <span class="label">7) Telefon</span>
+        <input class="field" id="telefonOb" type="text">
+      </td>
     </tr>
 
     <tr>
-        <td>
-            <span class="field-label">2) Naziv obveznika uplate doprinosa:</span>
-            <input id="naziv">
-        </td>
+      <td colspan="2">
+        <span class="label">2) Naziv obveznika uplate doprinosa</span>
+        <input class="field" id="nazivOb" type="text">
+      </td>
+      <td rowspan="2">
+        <span class="label">8) E-mail</span>
+        <input class="field" id="emailOb" type="email">
+      </td>
     </tr>
 
     <tr>
-        <td>
-            <span class="field-label">3) Adresa obveznika uplate doprinosa:</span>
-            <input id="adresaOb">
-        </td>
-        <td colspan="2">
-            <span class="field-label">7) Telefon:</span>
-            <input id="telefonOb">
-        </td>
+      <td colspan="2">
+        <span class="label">3) Adresa obveznika uplate doprinosa</span>
+        <input class="field" id="adresaOb" type="text">
+      </td>
     </tr>
 
     <tr>
-        <td>
-            <span class="field-label">4) Grad i poštanski broj:</span>
-            <input id="gradPosta">
-        </td>
-        <td colspan="2">
-            <span class="field-label">8) E-mail:</span>
-            <input id="emailOb">
-        </td>
-    </tr>
-</table>
-
-
-
-<!-- DRUGI DIO -->
-
-<div class="part-heading">
-    Drugi dio – Podaci o osiguraniku
-</div>
-
-<table>
-    <colgroup>
-        <col style="width:5%">
-        <col style="width:37%">
-        <col style="width:58%">
-    </colgroup>
-
-    <tr>
-        <td align="center">1</td>
-        <td>JMB ili osobni identifikacijski broj (za strance)</td>
-        <td>
-            <input id="jmbg" class="digit-input" style="width:65%">
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">2</td>
-        <td>Prezime i ime osiguranika</td>
-        <td>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
-                <input id="prezime" placeholder="Prezime">
-                <input id="ime" placeholder="Ime">
-            </div>
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">3</td>
-        <td>Djevojačko prezime</td>
-        <td><input id="djevojacko"></td>
-    </tr>
-
-    <tr>
-        <td align="center">4</td>
-        <td>Datum rođenja</td>
-        <td>
-            <input id="datumRodjenja" type="date" style="width:55%">
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">5</td>
-        <td>Spol</td>
-        <td class="sex-options">
-            <label>
-                Ženski:
-                <input type="radio" name="spol" value="Ženski">
-            </label>
-            <label>
-                Muški:
-                <input type="radio" name="spol" value="Muški">
-            </label>
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">6</td>
-        <td>Adresa prebivališta</td>
-        <td><input id="adresa"></td>
-    </tr>
-
-    <tr>
-        <td align="center">7</td>
-        <td>Općina prebivališta</td>
-        <td>
-            <div style="display:grid;grid-template-columns:1fr 1fr;align-items:center">
-                <input id="opcina">
-                <div style="display:flex;align-items:center;gap:5px">
-                    <strong>Šifra općine:</strong>
-                    <input id="opcinaSifra" class="digit-input" style="width:65px">
-                </div>
-            </div>
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">8</td>
-        <td>
-            Kontakt adresa – ulica i broj
-            <br>(ako se razlikuje od adrese prebivališta)
-        </td>
-        <td><input id="kontaktAdresa"></td>
-    </tr>
-
-    <tr>
-        <td align="center">9</td>
-        <td>
-            Kontakt adresa – Poštanski broj i mjesto
-            <br>(ako se razlikuje od adrese prebivališta)
-        </td>
-        <td>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:center">
-                <div style="display:flex;align-items:center;gap:4px">
-                    <strong>Poštanski broj:</strong>
-                    <input id="postanskiBroj" class="digit-input">
-                </div>
-                <div style="display:flex;align-items:center;gap:4px">
-                    <strong>Mjesto:</strong>
-                    <input id="kontaktMjesto">
-                </div>
-            </div>
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">10</td>
-        <td>E-mail adresa</td>
-        <td><input id="emailRadnik"></td>
-    </tr>
-
-    <tr>
-        <td align="center">11</td>
-        <td>Stručna sprema</td>
-        <td>
-            <div class="education">
-                <label><input type="radio" name="sprema" value="DR">DR</label>
-                <label><input type="radio" name="sprema" value="MR">MR</label>
-                <label><input type="radio" name="sprema" value="VSS">VSS</label>
-                <label><input type="radio" name="sprema" value="VŠS">VŠS</label>
-                <label><input type="radio" name="sprema" value="SSS">SSS</label>
-                <label><input type="radio" name="sprema" value="Niža">Niža</label>
-                <label><input type="radio" name="sprema" value="VKV">VKV</label>
-                <label><input type="radio" name="sprema" value="KV">KV</label>
-                <label><input type="radio" name="sprema" value="PK">PK</label>
-                <label><input type="radio" name="sprema" value="NK">NK</label>
-            </div>
-        </td>
-    </tr>
-</table>
-
-<!-- TREĆI DIO -->
-
-<div class="part-heading">
-    Treći dio – Podaci o osiguranju
-</div>
-
-<table>
-    <colgroup>
-        <col style="width:5%">
-        <col style="width:37%">
-        <col style="width:58%">
-    </colgroup>
-
-    <tr>
-        <td align="center">1</td>
-        <td>Dnevno radno vrijeme</td>
-        <td>
-            <div style="display:flex;align-items:center;gap:5px">
-                <strong>Sati:</strong>
-                <input id="sati" class="digit-input" style="width:45px">
-                <strong>Minuta:</strong>
-                <input id="minute" class="digit-input" style="width:45px">
-            </div>
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">2</td>
-        <td>Osnova osiguranja</td>
-        <td><input id="osnov"></td>
-    </tr>
-
-    <tr>
-        <td align="center">3</td>
-        <td>Zanimanje</td>
-        <td><input id="zanimanje"></td>
-    </tr>
-
-    <tr>
-        <td align="center">4</td>
-        <td>Stručna sprema koja se traži na radnom mjestu</td>
-        <td>
-            <div class="education">
-                <label><input type="radio" name="spremaRadno" value="DR">DR</label>
-                <label><input type="radio" name="spremaRadno" value="MR">MR</label>
-                <label><input type="radio" name="spremaRadno" value="VSS">VSS</label>
-                <label><input type="radio" name="spremaRadno" value="VŠS">VŠS</label>
-                <label><input type="radio" name="spremaRadno" value="SSS">SSS</label>
-                <label><input type="radio" name="spremaRadno" value="Niža">Niža</label>
-                <label><input type="radio" name="spremaRadno" value="VKV">VKV</label>
-                <label><input type="radio" name="spremaRadno" value="KV">KV</label>
-                <label><input type="radio" name="spremaRadno" value="PK">PK</label>
-                <label><input type="radio" name="spremaRadno" value="NK">NK</label>
-            </div>
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">5</td>
-        <td>Datum prijave/odjave/promjene osiguranja</td>
-        <td>
-            <input id="datumP" type="date" style="width:55%">
-        </td>
-    </tr>
-
-    <tr>
-        <td align="center">6</td>
-        <td>Osnov za uplatu doprinosa</td>
-        <td><input id="osnovUplate"></td>
-    </tr>
-
-    <tr>
-        <td align="center" rowspan="2">7</td>
-        <td rowspan="2">Staž sa uvećanim trajanjem</td>
-        <td>
-            <div style="display:flex;align-items:center;justify-content:space-between">
-                <span>Šifra radnog mjesta</span>
-                <input id="sifraRadnog" class="digit-input" style="width:100px">
-            </div>
-        </td>
-    </tr>
-
-    <tr>
-        <td>
-            <div style="display:flex;align-items:center;gap:8px">
-                <span>Stepen uvećanja</span>
-                <input id="stepenUvecanja" class="digit-input" style="width:50px">
-                <strong>/12</strong>
-                <select id="stazUvecani" style="width:65px">
-                    <option value=""></option>
-                    <option>Da</option>
-                    <option>Ne</option>
-                </select>
-            </div>
-        </td>
-    </tr>
-</table>
-
-<!-- ČETVRTI DIO -->
-
-<div class="part-four-head">
-    Četvrti dio – Potvrda i prijem
-</div>
-
-
-
-<div class="part-four">
-
-    <div class="part-four-left">
-
-        <div class="four-cell" style="min-height:10mm">
-            <strong>Ovjera predstavnika obveznika uplate doprinosa</strong>
-            <br>
-            Potpis podnosioca prijave:
-            <input id="potpisPodnosioca">
+      <td colspan="2">
+        <span class="label">4) Grad i poštanski broj</span>
+        <input class="field" id="gradPosta" type="text">
+      </td>
+      <td>
+        <span class="label">6) Vrsta prijave</span>
+        <div class="radio-line">
+          <label><input type="radio" name="vrsta" value="Prijava osiguranja"> Prijava</label>
+          <label><input type="radio" name="vrsta" value="Promjena podataka o osiguranju"> Promjena</label>
+          <label><input type="radio" name="vrsta" value="Odjava osiguranja"> Odjava</label>
         </div>
+      </td>
+    </tr>
+  </table>
 
-        <div class="four-row">
-            <div class="four-cell">
-                Ime i prezime lica koje je popunilo prijavu:
-                <input id="popunio">
-            </div>
+  <!-- DRUGI DIO -->
+  <div class="section-title">
+    DRUGI DIO – PODACI O OSIGURANIKU
+  </div>
 
-            <div class="four-cell">
-                Potpis lica koje je popunilo prijavu:
-                <input id="potpisPopunio">
-                <br>
-                Datum:
-                <input id="datumPotpisa" type="date">
-            </div>
+  <table>
+    <tr>
+      <td colspan="2">
+        <span class="label">1) JMB ili lični identifikacioni broj (za strance)</span>
+        <div class="digits" data-digits="jmb" data-length="13"></div>
+      </td>
+      <td colspan="2">
+        <span class="label">2) Prezime i ime osiguranika</span>
+        <input class="field" id="imePrezime" type="text">
+      </td>
+    </tr>
+
+    <tr>
+      <td colspan="2">
+        <span class="label">3) Djevojačko prezime</span>
+        <input class="field" id="djevojackoPrezime" type="text">
+      </td>
+      <td>
+        <span class="label">4) Datum rođenja</span>
+        <div class="date-box" data-date="datumRodjenja"></div>
+      </td>
+      <td>
+        <span class="label">5) Spol</span>
+        <div class="radio-line">
+          <label><input type="radio" name="spol" value="Ženski"> Ženski</label>
+          <label><input type="radio" name="spol" value="Muški"> Muški</label>
         </div>
+      </td>
+    </tr>
 
-        <div class="four-cell">
-            Telefonski broj lica koje je popunilo prijavu:
-            <input id="telefonPopunio">
+    <tr>
+      <td colspan="4">
+        <span class="label">6) Adresa prebivališta</span>
+        <input class="field" id="adresaPrebivalista" type="text">
+      </td>
+    </tr>
+
+    <tr>
+      <td colspan="2">
+        <span class="label">7) Općina prebivališta</span>
+        <input class="field" id="opcinaPrebivalista" type="text">
+      </td>
+      <td colspan="2">
+        <span class="label">Šifra općine</span>
+        <div class="digits small" data-digits="opcinaOsiguranika" data-length="3"></div>
+      </td>
+    </tr>
+
+    <tr>
+      <td colspan="4">
+        <span class="label">8) Kontakt adresa – ulica i broj (ako se razlikuje od adrese prebivališta)</span>
+        <input class="field" id="kontaktAdresa" type="text">
+      </td>
+    </tr>
+
+    <tr>
+      <td colspan="2">
+        <span class="label">9) Kontakt adresa – poštanski broj i mjesto</span>
+        <div class="inline">
+          <label>Poštanski broj:</label>
+          <input class="field" id="postanskiBroj" type="text">
+          <label>Mjesto:</label>
+          <input class="field" id="kontaktMjesto" type="text">
         </div>
+      </td>
+      <td colspan="2">
+        <span class="label">10) E-mail adresa</span>
+        <input class="field" id="emailOsiguranika" type="email">
+      </td>
+    </tr>
 
-        <div class="four-cell note">
-            <strong>Odgovornost lica koje je popunilo prijavu:</strong>
-            Izjavljujem da sam pregledao/la ovu prijavu i da su uneseni podaci,
-            po mom najboljem znanju i vjerovanju, vjerodostojni, tačni i potpuni.
+    <tr>
+      <td colspan="4">
+        <span class="label">11) Stručna sprema</span>
+        <div class="education">
+          <label><input type="radio" name="strucnaSprema" value="DR"> DR</label>
+          <label><input type="radio" name="strucnaSprema" value="MR"> MR</label>
+          <label><input type="radio" name="strucnaSprema" value="VSS"> VSS</label>
+          <label><input type="radio" name="strucnaSprema" value="VŠS"> VŠS</label>
+          <label><input type="radio" name="strucnaSprema" value="SSS"> SSS</label>
+          <label><input type="radio" name="strucnaSprema" value="Niža"> Niža</label>
+          <label><input type="radio" name="strucnaSprema" value="VKV"> VKV</label>
+          <label><input type="radio" name="strucnaSprema" value="KV"> KV</label>
+          <label><input type="radio" name="strucnaSprema" value="PK"> PK</label>
+          <label><input type="radio" name="strucnaSprema" value="NK"> NK</label>
         </div>
+      </td>
+    </tr>
+  </table>
 
-    </div>
+  <!-- TREĆI DIO -->
+  <div class="section-title">
+    TREĆI DIO – PODACI O OSIGURANJU
+  </div>
 
-    <div class="part-four-mp">
-        <div class="mp-date">
-            Datum:
+  <table>
+    <tr>
+      <td style="width:50%">
+        <span class="label">1) Dnevno radno vrijeme</span>
+        <div class="inline">
+          <label>Sati:</label>
+          <input class="small-field" id="radniSati" type="text">
+          <label>Minuta:</label>
+          <input class="small-field" id="radneMinute" type="text">
         </div>
-        MP
-    </div>
+      </td>
+      <td>
+        <span class="label">2) Osnov osiguranja</span>
+        <input class="field" id="osnovOsiguranja" type="text">
+      </td>
+    </tr>
 
-    <div class="part-four-right">
-
-        <div class="four-cell" style="min-height:17mm">
-            <strong>Ovjera prijema u Poreznoj upravi</strong>
-            <br>
-            Ime i prezime službenika Porezne uprave:
-            <input id="sluzbenik">
+    <tr>
+      <td>
+        <span class="label">3) Zanimanje</span>
+        <input class="field" id="zanimanje" type="text">
+      </td>
+      <td>
+        <span class="label">4) Stručna sprema koja se traži na radnom mjestu</span>
+        <div class="education">
+          <label><input type="radio" name="trazenaSprema" value="DR"> DR</label>
+          <label><input type="radio" name="trazenaSprema" value="MR"> MR</label>
+          <label><input type="radio" name="trazenaSprema" value="VSS"> VSS</label>
+          <label><input type="radio" name="trazenaSprema" value="VŠS"> VŠS</label>
+          <label><input type="radio" name="trazenaSprema" value="SSS"> SSS</label>
+          <label><input type="radio" name="trazenaSprema" value="Niža"> Niža</label>
+          <label><input type="radio" name="trazenaSprema" value="VKV"> VKV</label>
+          <label><input type="radio" name="trazenaSprema" value="KV"> KV</label>
+          <label><input type="radio" name="trazenaSprema" value="PK"> PK</label>
+          <label><input type="radio" name="trazenaSprema" value="NK"> NK</label>
         </div>
+      </td>
+    </tr>
 
-        <div class="four-cell" style="min-height:17mm">
-            Potpis službenika Porezne uprave:
-            <input id="potpisSluzbenika">
+    <tr>
+      <td>
+        <span class="label">5) Datum prijave/odjave/promjene osiguranja</span>
+        <div class="date-box" data-date="datumOsiguranja"></div>
+      </td>
+      <td>
+        <span class="label">6) Osnov za uplatu doprinosa</span>
+        <input class="field" id="osnovUplate" type="text">
+      </td>
+    </tr>
+
+    <tr>
+      <td colspan="2">
+        <span class="label">7) Staž sa uvećanim trajanjem</span>
+        <div class="inline">
+          <label>Šifra radnog mjesta:</label>
+          <input class="small-field" id="sifraRadnogMjesta" type="text">
+          <label>Stepen uvećanja:</label>
+          <input class="small-field" id="stepenUvecanja" type="text">
+          <label>/12</label>
         </div>
+      </td>
+    </tr>
+  </table>
 
-        <div class="four-cell" style="min-height:13mm">
-            Datum prijema prijave:
-            <input id="datumPrijema" type="date">
+  <!-- ČETVRTI DIO -->
+  <div class="section-title">
+    ČETVRTI DIO – POTVRDA I PRIJEM
+  </div>
+
+  <table>
+    <tr>
+      <td style="width:50%">
+        <strong>Ovjera predstavnika obveznika uplate doprinosa</strong>
+      </td>
+      <td>
+        <strong>Ovjera prijema u Poreznoj upravi</strong>
+      </td>
+    </tr>
+
+    <tr>
+      <td>
+        <span class="label">Potpis podnosioca prijave:</span>
+        <div class="signature-line"></div>
+        <span class="label">Ime i prezime lica koje je popunilo prijavu:</span>
+        <input class="field" id="popunioIme" type="text">
+        <span class="label">Potpis lica koje je popunilo prijavu:</span>
+        <div class="signature-line"></div>
+        <span class="label">Telefonski broj lica koje je popunilo prijavu:</span>
+        <input class="field" id="telefonPopunio" type="text">
+        <span class="label">Odgovornost lica koje je popunilo prijavu:</span>
+        <div class="note">
+          Izjavljujem da sam pregledao/la ovu prijavu i da su uneseni podaci,
+          po mom najboljem znanju i vjerovanju, vjerodostojni, tačni i potpuni.
         </div>
+        <div class="inline" style="margin-top:8px">
+          <label>Datum:</label>
+          <div class="date-box" data-date="datumPotpis"></div>
+        </div>
+      </td>
 
-    </div>
+      <td>
+        <span class="label">Ime i prezime službenika Porezne uprave:</span>
+        <input class="field" id="sluzbenikIme" type="text">
+        <span class="label">Potpis službenika Porezne uprave:</span>
+        <div class="signature-line"></div>
+        <div style="height:35px"></div>
+        <span class="label">M.P.</span>
+        <div style="height:28px"></div>
+        <span class="label">Datum prijema prijave:</span>
+        <div class="date-box" data-date="datumPrijema"></div>
+      </td>
+    </tr>
+  </table>
 
-</div>
-
-
-
-<div class="status" id="status"></div>
+  <div style="text-align:center; margin-top:8px">
+    <button type="button" onclick="window.print()">ŠTAMPAJ / SAČUVAJ PDF</button>
+  </div>
 
 </div>
 
 <script>
+/* PODACI ŠKOLE */
 const school = {
-    jib: "4209142890004",
-    naziv: "JU Mješovita srednja elektro-mašinska škola Lukavac",
-    adresaOb: "Školska 5",
-    gradPosta: "75300 Lukavac",
-    telefonOb: "035/553-377",
-    emailOb: "ems.lukavac@montk.gov.ba"
+  jib: "4209142890004",
+  naziv: "JU Mješovita srednja elektro-mašinska škola Lukavac",
+  adresaOb: "Školska 5",
+  gradPosta: "75300 Lukavac",
+  telefonOb: "035/553-377",
+  emailOb: "ems.lukavac@montk.gov.ba"
 };
 
-function setValue(id, value) {
-    const el = document.getElementById(id);
+/* KREIRANJE POJEDINAČNIH KUĆICA ZA CIFRE */
+function createDigitBoxes() {
+  document.querySelectorAll("[data-digits]").forEach(group => {
+    const name = group.dataset.digits;
+    const length = Number(group.dataset.length);
 
-    if (
-        el &&
-        value !== null &&
-        value !== undefined &&
-        String(value) !== ""
-    ) {
-        el.value = String(value);
+    for (let i = 0; i < length; i++) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.maxLength = 1;
+      input.className = "digit";
+      input.dataset.group = name;
+      input.autocomplete = "off";
+      input.setAttribute("aria-label", name + " cifra " + (i + 1));
+
+      input.addEventListener("input", function () {
+        this.value = this.value.replace(/\D/g, "").slice(0, 1);
+
+        if (this.value && this.nextElementSibling) {
+          this.nextElementSibling.focus();
+        }
+      });
+
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Backspace" && !this.value &&
+            this.previousElementSibling) {
+          this.previousElementSibling.focus();
+        }
+
+        if (event.key === "ArrowLeft" && this.previousElementSibling) {
+          this.previousElementSibling.focus();
+        }
+
+        if (event.key === "ArrowRight" && this.nextElementSibling) {
+          this.nextElementSibling.focus();
+        }
+      });
+
+      input.addEventListener("paste", function (event) {
+        event.preventDefault();
+        const pasted = (event.clipboardData || window.clipboardData)
+          .getData("text").replace(/\D/g, "");
+
+        fillDigits(name, pasted);
+      });
+
+      group.appendChild(input);
     }
+  });
+}
+
+/* POPUNJAVANJE KUĆICA */
+function fillDigits(name, value) {
+  const inputs = [...document.querySelectorAll(
+    '[data-group="' + name + '"]'
+  )];
+
+  const digits = String(value || "").replace(/\D/g, "");
+
+  inputs.forEach((input, index) => {
+    input.value = digits[index] || "";
+  });
+}
+
+/* ČITANJE VRIJEDNOSTI IZ KUĆICA */
+function getDigits(name) {
+  return [...document.querySelectorAll(
+    '[data-group="' + name + '"]'
+  )].map(input => input.value).join("");
+}
+
+/* KREIRANJE POLJA ZA DATUM */
+function createDateBoxes() {
+  document.querySelectorAll("[data-date]").forEach(group => {
+    const name = group.dataset.date;
+
+    const day = document.createElement("input");
+    day.type = "text";
+    day.maxLength = 2;
+    day.inputMode = "numeric";
+    day.placeholder = "DD";
+    day.dataset.part = "day";
+
+    const slash1 = document.createElement("span");
+    slash1.textContent = "/";
+
+    const month = document.createElement("input");
+    month.type = "text";
+    month.maxLength = 2;
+    month.inputMode = "numeric";
+    month.placeholder = "MM";
+    month.dataset.part = "month";
+
+    const slash2 = document.createElement("span");
+    slash2.textContent = "/";
+
+    const year = document.createElement("input");
+    year.type = "text";
+    year.maxLength = 4;
+    year.inputMode = "numeric";
+    year.placeholder = "GGGG";
+    year.className = "year";
+    year.dataset.part = "year";
+
+    [day, month, year].forEach(input => {
+      input.dataset.dateName = name;
+
+      input.addEventListener("input", function () {
+        this.value = this.value.replace(/\D/g, "");
+
+        if (this.value.length === this.maxLength) {
+          const next = this.nextElementSibling?.nextElementSibling;
+          if (next && next.tagName === "INPUT") next.focus();
+        }
+      });
+    });
+
+    group.append(day, slash1, month, slash2, year);
+  });
+}
+
+/* POPUNJAVANJE DATUMA IZ DD.MM.GGGG ILI YYYY-MM-DD */
+function setDate(name, value) {
+  if (!value) return;
+
+  let day = "", month = "", year = "";
+  const text = String(value).trim();
+
+  let match = text.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+
+  if (match) {
+    day = match[1];
+    month = match[2];
+    year = match[3];
+  } else {
+    match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (match) {
+      year = match[1];
+      month = match[2];
+      day = match[3];
+    }
+  }
+
+  const fields = document.querySelectorAll(
+    '[data-date-name="' + name + '"]'
+  );
+
+  fields.forEach(input => {
+    if (input.dataset.part === "day") input.value = day;
+    if (input.dataset.part === "month") input.value = month;
+    if (input.dataset.part === "year") input.value = year;
+  });
+}
+
+/* POMOĆNE FUNKCIJE */
+function setValue(id, value) {
+  const element = document.getElementById(id);
+  if (element && value !== undefined && value !== null) {
+    element.value = value;
+  }
 }
 
 function setRadio(name, value) {
-    if (value === null || value === undefined || value === "") {
-        return;
+  if (!value) return;
+
+  const wanted = String(value).toLowerCase().trim();
+
+  const radios = [...document.querySelectorAll(
+    'input[type="radio"][name="' + name + '"]'
+  )];
+
+  let found = radios.find(radio =>
+    radio.value.toLowerCase() === wanted
+  );
+
+  if (!found) {
+    if (wanted.includes("promjen")) {
+      found = radios.find(radio => radio.value.toLowerCase().includes("promjen"));
+    } else if (wanted.includes("odjav")) {
+      found = radios.find(radio => radio.value.toLowerCase().includes("odjav"));
+    } else if (wanted.includes("prijav")) {
+      found = radios.find(radio => radio.value.toLowerCase().includes("prijav"));
     }
+  }
 
-    const b = String(value).trim().toLowerCase();
-
-    const radios = document.querySelectorAll(
-        'input[name="' + name + '"]'
-    );
-
-    let matched = false;
-
-    radios.forEach(el => {
-        const a = el.value.trim().toLowerCase();
-
-        if (a === b) {
-            el.checked = true;
-            matched = true;
-        }
-    });
-
-    if (!matched) {
-        radios.forEach(el => {
-            const a = el.value.trim().toLowerCase();
-
-            if (
-                a === b ||
-                a.includes(b) ||
-                b.includes(a)
-            ) {
-                el.checked = true;
-            }
-        });
-    }
+  if (found) found.checked = true;
 }
 
-
-
-function formatDate(value) {
-    if (!value) {
-        return "";
-    }
-
-    const s = String(value).trim();
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-        return s;
-    }
-
-    const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-
-    if (m) {
-        return (
-            m[3] + "-" +
-            m[2].padStart(2, "0") + "-" +
-            m[1].padStart(2, "0")
-        );
-    }
-
-    return s;
-}
-
-
-
+/* AUTOMATSKO POPUNJAVANJE ŠKOLE I PODATAKA RADNIKA */
 function fillForm() {
+  const params = new URLSearchParams(window.location.search);
 
-    // Automatski unos podataka škole u prvi dio obrasca
-    Object.entries(school).forEach(([id, value]) => {
+  /* Podaci škole */
+  fillDigits("jib", school.jib);
+  setValue("nazivOb", school.naziv);
+  setValue("adresaOb", school.adresaOb);
+  setValue("gradPosta", school.gradPosta);
+  setValue("telefonOb", school.telefonOb);
+  setValue("emailOb", school.emailOb);
+
+  /* Vrsta postupka iz INDEX stranice */
+  const vrsta = params.get("vrsta");
+  if (vrsta) setRadio("vrsta", vrsta);
+
+  /* Podaci zaposlenika */
+  const map = {
+    imePrezime: ["imePrezime", "ime_prezime", "ime"],
+    djevojackoPrezime: ["djevojackoPrezime", "djevojacko_prezime"],
+    adresaPrebivalista: ["adresaPrebivalista", "adresa"],
+    opcinaPrebivalista: ["opcinaPrebivalista", "opcina"],
+    kontaktAdresa: ["kontaktAdresa"],
+    postanskiBroj: ["postanskiBroj"],
+    kontaktMjesto: ["kontaktMjesto"],
+    emailOsiguranika: ["emailOsiguranika", "email"],
+    zanimanje: ["zanimanje"],
+    osnovOsiguranja: ["osnovOsiguranja"],
+    osnovUplate: ["osnovUplate"],
+    radniSati: ["radniSati", "sati"],
+    radneMinute: ["radneMinute", "minute"],
+    sifraRadnogMjesta: ["sifraRadnogMjesta"],
+    stepenUvecanja: ["stepenUvecanja"],
+    telefonPopunio: ["telefonPopunio"],
+    popunioIme: ["popunioIme"]
+  };
+
+  Object.entries(map).forEach(([id, keys]) => {
+    for (const key of keys) {
+      const value = params.get(key);
+      if (value !== null) {
         setValue(id, value);
-    });
+        break;
+      }
+    }
+  });
 
-    // Preuzimanje podataka radnika iz URL-a
-    const params = new URLSearchParams(window.location.search);
+  /* JMB osiguranika */
+  const jmb = params.get("jmb") || params.get("jmbg");
+  if (jmb) fillDigits("jmb", jmb);
 
-    const fields = [
-        "ime",
-        "prezime",
-        "jmbg",
-        "adresa",
-        "opcina",
-        "telefon",
-        "datumRodjenja",
-        "spol",
-        "sprema",
-        "zanimanje",
-        "djevojacko",
-        "emailRadnik"
-    ];
+  /* Datumi */
+  setDate("datumRodjenja",
+    params.get("datumRodjenja") || params.get("datum_rodjenja"));
 
-    fields.forEach(id => {
-        let value = params.get(id);
+  setDate("datumOsiguranja",
+    params.get("datumOsiguranja") || params.get("datum"));
 
-        if (id === "datumRodjenja") {
-            value = formatDate(value);
-        }
-
-        if (id === "spol") {
-            setRadio("spol", value);
-        } else if (id === "sprema") {
-            setRadio("sprema", value);
-        } else if (value !== null) {
-            setValue(id, value);
-        }
-    });
-
-    // Kontakt podaci
-    setValue(
-        "kontaktAdresa",
-        params.get("kontaktAdresa") ||
-        params.get("adresa") ||
-        ""
-    );
-
-    setValue(
-        "kontaktMjesto",
-        params.get("kontaktMjesto") || ""
-    );
-
-    setValue(
-        "postanskiBroj",
-        params.get("postanskiBroj") || ""
-    );
-
-    // Status popunjavanja obrasca
-    const name = [
-        params.get("ime"),
-        params.get("prezime")
-    ].filter(Boolean).join(" ");
-
-    document.getElementById("status").textContent =
-        name
-            ? "Obrazac je popunjen za radnika: " + name
-            : "Obrazac je spreman za ručno popunjavanje.";
+  /* Ostale radio opcije */
+  setRadio("spol", params.get("spol"));
+  setRadio("strucnaSprema",
+    params.get("strucnaSprema") || params.get("strucna_sprema"));
+  setRadio("trazenaSprema", params.get("trazenaSprema"));
 }
 
+/* POKRETANJE */
+createDigitBoxes();
+createDateBoxes();
 fillForm();
 </script>
 
