@@ -96,13 +96,14 @@ th{background:#edf2f7}
 <p class="small" id="workerCount">Ukupno radnika: 0</p>
 
 <div class="selection-actions">
-<button onclick="selectAll()">OZNAČI SVE</button>
-<button class="secondary" onclick="clearSelection()">PONIŠTI OZNAKE</button>
-<button class="print-button" onclick="printSelected()">ŠTAMPAJ OZNAČENE</button>
-<button class="print-button" onclick="printAll()">ŠTAMPAJ SVE</button>
-<button class="secondary" onclick="pdfSelected()">PDF – OZNAČENI</button>
-<button class="secondary" onclick="pdfAll()">PDF – SVI</button>
-<button class="excel-button" onclick="openExcelForm()">EXCEL OBRAZAC – OZNAČENI</button>
+<button type="button" onclick="selectAll()">OZNAČI SVE</button>
+<button type="button" class="secondary" onclick="clearSelection()">PONIŠTI OZNAKE</button>
+<button type="button" class="danger" id="deleteSelectedBtn" onclick="deleteSelectedWorkers()" disabled>OBRIŠI OZNAČENE</button>
+<button type="button" class="print-button" onclick="printSelected()">ŠTAMPAJ OZNAČENE</button>
+<button type="button" class="print-button" onclick="printAll()">ŠTAMPAJ SVE</button>
+<button type="button" class="secondary" onclick="pdfSelected()">PDF – OZNAČENI</button>
+<button type="button" class="secondary" onclick="pdfAll()">PDF – SVI</button>
+<button type="button" class="excel-button" onclick="openExcelForm()">EXCEL OBRAZAC – OZNAČENI</button>
 </div>
 
 <p class="small" id="selectionCount">Označeno radnika: 0</p>
@@ -144,6 +145,7 @@ th{background:#edf2f7}
 <div class="editor-nav">
 <button type="button" onclick="saveWorkerEdits()">SAČUVAJ IZMJENE</button>
 <button type="button" class="secondary" onclick="renderWorkerEditor()">Odbaci nesnimljene izmjene</button>
+<button type="button" class="danger" id="deleteCurrentBtn" onclick="deleteCurrentWorker()" disabled>OBRIŠI OVOG RADNIKA</button>
 </div>
 <div class="small" id="editorStatus"></div>
 </section>
@@ -295,6 +297,22 @@ function digitsInRow(ws,r,cStart,cEnd) {
 
 function parseDate8(d) {
   return d.length >= 8 ? `${d.slice(4,8)}-${d.slice(2,4)}-${d.slice(0,2)}` : "";
+}
+
+function workerKey(w) {
+  if (w.recordId) return "rec:" + String(w.recordId).trim().toLowerCase();
+  const jmbg = String(w.jmbg || "").trim();
+  if (jmbg) return "jmbg:" + jmbg;
+  return "name:" + [w.ime, w.prezime].map(v => String(v || "").trim().toLowerCase()).join("|");
+}
+
+function mergeWorkerObjects(existing, incoming) {
+  const merged = { ...existing };
+  for (const [k, v] of Object.entries(incoming)) {
+    if (v !== "" && v != null) merged[k] = v;
+  }
+  if (existing.recordId && !incoming.recordId) merged.recordId = existing.recordId;
+  return merged;
 }
 
 /* Prošireni parser za postojeće JS3100 Excel obrasce */
@@ -453,10 +471,17 @@ async function importExcelFiles(fileList,replaceExisting=false) {
   if(!files.length) return;
 
   try {
-    let currentWorkers=replaceExisting?[]:[...workers];
+    const workersMap=new Map();
+    if(!replaceExisting){
+      for(const w of workers){
+        workersMap.set(workerKey(w),{...w});
+      }
+    }
+
     const recordsMap=new Map((replaceExisting?[]:records).map(x=>[x.id,x]));
     let totalSize=0;
     const names=[];
+    let addedOrUpdatedWorkers=0;
 
     for(const file of files){
       names.push(file.name);
@@ -484,7 +509,12 @@ async function importExcelFiles(fileList,replaceExisting=false) {
         email:String(getValue(r,["email","emailadresa"])).trim()
       })).filter(w=>w.ime||w.prezime||w.jmbg);
 
-      if(tabularWorkers.length) currentWorkers=currentWorkers.concat(tabularWorkers);
+      for(const w of tabularWorkers){
+        const k=workerKey(w);
+        const prev=workersMap.get(k);
+        workersMap.set(k,prev?mergeWorkerObjects(prev,w):w);
+        addedOrUpdatedWorkers++;
+      }
 
       for(const sheetName of wb.SheetNames){
         if(/^sheet[23]$/i.test(sheetName)) continue;
@@ -493,7 +523,7 @@ async function importExcelFiles(fileList,replaceExisting=false) {
           recordsMap.set(zapis.id,zapis);
           if(tabularWorkers.length===0){
             const parts=zapis.imePrezime.trim().split(/\s+/);
-            currentWorkers.push({
+            const w={
               recordId:zapis.id,
               ime:parts.slice(1).join(" ")||zapis.imePrezime,
               prezime:parts[0]||"",
@@ -507,19 +537,27 @@ async function importExcelFiles(fileList,replaceExisting=false) {
               zanimanje:zapis.zanimanje,
               djevojacko:zapis.djevojackoPrezime,
               email:zapis.emailOsiguranika
-            });
+            };
+            const k=workerKey(w);
+            const prev=workersMap.get(k);
+            workersMap.set(k,prev?mergeWorkerObjects(prev,w):w);
+            addedOrUpdatedWorkers++;
           }
         }
       }
     }
 
-    workers=currentWorkers;
+    workers=[...workersMap.values()];
     records=[...recordsMap.values()];
     selectedWorkers.clear();
     currentWorkerIndex=workers.length?0:-1;
 
+    const prevInfo=!replaceExisting?readStoredJson(STORAGE_FILE_KEY,null):null;
+    const prevNames=prevInfo && prevInfo.naziv ? prevInfo.naziv.split(", ").filter(Boolean) : [];
+    const combinedNames=[...new Set([...prevNames,...names])];
+
     const fileInfo={
-      naziv:names.join(", "),
+      naziv:(replaceExisting?names:combinedNames).join(", "),
       velicina:(totalSize/1024).toFixed(2)+" KB",
       datum:new Date().toLocaleString("bs-BA"),
       lokacija:"Sačuvano lokalno u pregledniku (localStorage)"
@@ -531,7 +569,7 @@ async function importExcelFiles(fileList,replaceExisting=false) {
     displayFileInfo(fileInfo);
     document.getElementById("exportBtn").disabled=workers.length===0;
     document.getElementById("status").textContent=
-      `Učitano radnika: ${workers.length} | JS3100 zapisa u bazi: ${records.length}`;
+      `Obrađeno zapisa: ${addedOrUpdatedWorkers} | Ukupno radnika u bazi: ${workers.length} | JS3100 zapisa: ${records.length}`;
     showWorkers();
     renderWorkerEditor();
   } catch(err) {
@@ -667,6 +705,57 @@ document.getElementById("restoreFile").addEventListener("change",async e=>{
   }
 });
 
+function deleteWorkersByIndices(indices) {
+  const toDelete=new Set([...indices].filter(i=>Number.isInteger(i) && i>=0 && i<workers.length));
+  if(!toDelete.size) return;
+
+  const removedRecordIds=new Set();
+  for(const i of toDelete){
+    const recId=workers[i]?.recordId;
+    if(recId) removedRecordIds.add(recId);
+  }
+
+  const remainingWorkers=[];
+  const remainingRecordIdsInUse=new Set();
+  for(let i=0;i<workers.length;i++){
+    if(toDelete.has(i)) continue;
+    remainingWorkers.push(workers[i]);
+    if(workers[i].recordId) remainingRecordIdsInUse.add(workers[i].recordId);
+  }
+
+  workers=remainingWorkers;
+  records=records.filter(r=>!removedRecordIds.has(r.id) || remainingRecordIdsInUse.has(r.id));
+
+  selectedWorkers.clear();
+  if(!workers.length) currentWorkerIndex=-1;
+  else if(currentWorkerIndex>=workers.length) currentWorkerIndex=workers.length-1;
+
+  if(!persistData()) return;
+
+  document.getElementById("exportBtn").disabled=workers.length===0;
+  document.getElementById("status").textContent=
+    `Obrisano radnika: ${toDelete.size} | Preostalo radnika: ${workers.length} | JS3100 zapisa: ${records.length}`;
+
+  showWorkers();
+  renderWorkerEditor();
+}
+
+function deleteSelectedWorkers() {
+  if(!selectedWorkers.size){
+    alert("Prvo označi jednog ili više radnika za brisanje.");
+    return;
+  }
+  if(!confirm(`Da li zaista želiš obrisati ${selectedWorkers.size} označenih radnika?`)) return;
+  deleteWorkersByIndices([...selectedWorkers]);
+}
+
+function deleteCurrentWorker() {
+  if(currentWorkerIndex<0 || !workers[currentWorkerIndex]) return;
+  const w=workers[currentWorkerIndex];
+  if(!confirm(`Da li zaista želiš obrisati radnika: ${w.ime||""} ${w.prezime||""}?`)) return;
+  deleteWorkersByIndices([currentWorkerIndex]);
+}
+
 function showWorkers() {
   const q=document.getElementById("search").value.toLowerCase().trim();
   const found=workers.map((w,i)=>({w,i})).filter(x=>
@@ -691,12 +780,20 @@ function showWorkers() {
         <td class="actions">
           <button type="button" onclick="openForm(${x.i})">OTVORI OBRAZAC</button>
           <button type="button" class="secondary" onclick="selectWorkerForEditing(${x.i})">UREDI</button>
+          <button type="button" class="danger" onclick="deleteSingleFromTable(${x.i})">OBRIŠI</button>
         </td>
         <td><button type="button" class="excel-button" onclick="openExcelForm(${x.i})">EXCEL</button></td>
       </tr>`).join("")
     :`<tr><td colspan="7">Nema pronađenih radnika.</td></tr>`;
 
   updateSelectionCount();
+}
+
+function deleteSingleFromTable(i) {
+  const w=workers[i];
+  if(!w) return;
+  if(!confirm(`Da li zaista želiš obrisati radnika: ${w.ime||""} ${w.prezime||""}?`)) return;
+  deleteWorkersByIndices([i]);
 }
 
 function toggleWorker(i,checked) {
@@ -717,6 +814,7 @@ function clearSelection() {
 
 function updateSelectionCount() {
   document.getElementById("selectionCount").textContent="Označeno radnika: "+selectedWorkers.size;
+  document.getElementById("deleteSelectedBtn").disabled=selectedWorkers.size===0;
 }
 
 function getSelectedWorkers() {
@@ -760,12 +858,14 @@ function renderWorkerEditor() {
   const position=document.getElementById("editorPosition");
   const prev=document.getElementById("prevWorkerBtn");
   const next=document.getElementById("nextWorkerBtn");
+  const delBtn=document.getElementById("deleteCurrentBtn");
 
   if(currentWorkerIndex<0 || !workers[currentWorkerIndex]){
     content.innerHTML="<p class='small'>Nema izabranog radnika.</p>";
     position.textContent="Nije izabran radnik";
     prev.disabled=true;
     next.disabled=true;
+    delBtn.disabled=true;
     return;
   }
 
@@ -775,6 +875,7 @@ function renderWorkerEditor() {
   position.textContent=`Radnik ${currentWorkerIndex+1} od ${workers.length}: ${w.ime||""} ${w.prezime||""}`;
   prev.disabled=currentWorkerIndex===0;
   next.disabled=currentWorkerIndex===workers.length-1;
+  delBtn.disabled=false;
 
   const workerFields=Object.keys(w).filter(k=>k!=="recordId" && k!=="id");
   const recordFields=record?Object.keys(record).filter(k=>!["id","izvorFajl","list"].includes(k)):[];
