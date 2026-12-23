@@ -22,7 +22,7 @@ header{
 }
 header h1{margin:0;font-size:22px}
 main{
-  max-width:1150px;
+  max-width:1250px;
   margin:22px auto;
   padding:0 14px
 }
@@ -49,6 +49,8 @@ button:hover{filter:brightness(.92)}
   color:#173b63
 }
 .deregister{background:#a33131}
+.excel-button{background:#287447}
+.print-button{background:#67469a}
 input{
   padding:10px;
   border:1px solid #aab5c0;
@@ -94,8 +96,17 @@ th{background:#edf2f7}
   padding:12px;
   border-radius:5px
 }
+.selection-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  align-items:center;
+  margin:12px 0
+}
+.checkbox-cell{text-align:center;width:45px}
+.worker-checkbox{width:17px;height:17px;cursor:pointer}
 @media(max-width:650px){
-  table{min-width:760px}
+  table{min-width:850px}
 }
 </style>
 </head>
@@ -155,23 +166,37 @@ Datoteka još nije učitana.
 Ukupno radnika: 0
 </p>
 
+<div class="selection-actions">
+<button onclick="selectAll()">OZNAČI SVE</button>
+<button class="secondary" onclick="clearSelection()">PONIŠTI OZNAKE</button>
+<button class="print-button" onclick="printSelected()">ŠTAMPAJ OZNAČENE</button>
+<button class="print-button" onclick="printAll()">ŠTAMPAJ SVE</button>
+<button class="secondary" onclick="pdfSelected()">PDF – OZNAČENI</button>
+<button class="secondary" onclick="pdfAll()">PDF – SVI</button>
+<button class="excel-button" onclick="openExcelForm()">EXCEL OBRAZAC</button>
+</div>
+
+<p class="small" id="selectionCount">Označeno radnika: 0</p>
+
 <div class="tablewrap">
 
 <table>
 
 <thead>
 <tr>
+<th class="checkbox-cell">Odabir</th>
 <th>Ime i prezime</th>
 <th>JMBG</th>
 <th>Adresa</th>
 <th>Općina</th>
 <th>Radnja</th>
+<th>Excel</th>
 </tr>
 </thead>
 
 <tbody id="workers">
 <tr>
-<td colspan="5">Učitaj Excel datoteku.</td>
+<td colspan="7">Učitaj Excel datoteku.</td>
 </tr>
 </tbody>
 
@@ -216,6 +241,7 @@ Ovi podaci se automatski šalju u obrazac JS3100E.
 
 let workbook = null;
 let workers = [];
+let selectedWorkers = new Set();
 
 // NORMALIZACIJA NAZIVA KOLONA
 function norm(v) {
@@ -227,15 +253,11 @@ function norm(v) {
 
 // PRONALAŽENJE PODATKA U EXCELU
 function getValue(row, names) {
-
   for (const key of Object.keys(row)) {
-
     if (names.includes(norm(key))) {
       return row[key] ?? "";
     }
-
   }
-
   return "";
 }
 
@@ -251,13 +273,11 @@ function excelDate(value) {
     value > 15000 &&
     value < 90000
   ) {
-
     const d = XLSX.SSF.parse_date_code(value);
 
     if (d) {
       return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`;
     }
-
   }
 
   const s = String(value ?? "").trim();
@@ -279,7 +299,6 @@ function excelDate(value) {
 
 // SIGURAN PRIKAZ TEKSTA
 function safe(v) {
-
   return String(v ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -287,7 +306,6 @@ function safe(v) {
     '"': "&quot;",
     "'": "&#39;"
   }[c]));
-
 }
 
 // PRIKAZ PODATAKA O DATOTECI
@@ -317,7 +335,6 @@ function displayFileInfo(info, restored = false) {
       : "<b>Datoteka je uspješno učitana.</b>"}
 
   `;
-
 }
 
 // UČITAVANJE EXCEL DATOTEKE
@@ -415,6 +432,8 @@ document.getElementById("excelFile")
     })).filter(w =>
       w.ime || w.prezime || w.jmbg
     );
+
+    selectedWorkers.clear();
 
     // KREIRANJE DRUGOG LISTA
     if (!workbook.Sheets["Sheet2"]) {
@@ -515,6 +534,15 @@ function showWorkers() {
 
       <tr>
 
+        <td class="checkbox-cell">
+          <input
+            type="checkbox"
+            class="worker-checkbox"
+            ${selectedWorkers.has(x.i) ? "checked" : ""}
+            onchange="toggleWorker(${x.i}, this.checked)"
+          >
+        </td>
+
         <td>
           ${safe(x.w.ime)}
           ${safe(x.w.prezime)}
@@ -541,17 +569,80 @@ function showWorkers() {
 
         </td>
 
+        <td>
+          <button
+            class="excel-button"
+            onclick="openExcelForm(${x.i})">
+            EXCEL
+          </button>
+        </td>
+
       </tr>
 
     `).join("")
 
     : `
       <tr>
-        <td colspan="5">
+        <td colspan="7">
           Nema pronađenih radnika.
         </td>
       </tr>
     `;
+
+  updateSelectionCount();
+
+}
+
+// OZNAČAVANJE JEDNOG RADNIKA
+function toggleWorker(i, checked) {
+
+  if (checked) {
+    selectedWorkers.add(i);
+  } else {
+    selectedWorkers.delete(i);
+  }
+
+  updateSelectionCount();
+
+}
+
+// OZNAČI SVE RADNIKE
+function selectAll() {
+
+  workers.forEach((w,i) => {
+    selectedWorkers.add(i);
+  });
+
+  showWorkers();
+
+}
+
+// PONIŠTI OZNAKE
+function clearSelection() {
+
+  selectedWorkers.clear();
+
+  showWorkers();
+
+}
+
+// BROJ OZNAČENIH RADNIKA
+function updateSelectionCount() {
+
+  document.getElementById("selectionCount").textContent =
+    "Označeno radnika: " + selectedWorkers.size;
+
+}
+
+// VRAĆA ODABRANE RADNIKE
+function getSelectedWorkers() {
+
+  return [...selectedWorkers]
+    .map(i => ({
+      worker: workers[i],
+      index: i
+    }))
+    .filter(x => x.worker);
 
 }
 
@@ -577,7 +668,6 @@ function openForm(i, vrsta) {
     djevojacko: w.djevojacko,
     emailRadnik: w.email,
 
-    // VRSTA PRIJAVE ILI ODJAVE
     vrsta: vrsta
 
   };
@@ -594,6 +684,122 @@ function openForm(i, vrsta) {
 
   window.open(url, "_blank");
 
+}
+
+// OTVARANJE EXCEL OBRASCA ZA JEDNOG ILI VIŠE RADNIKA
+function openExcelForm(i) {
+
+  let selected;
+
+  if (typeof i === "number") {
+
+    selected = [{
+      worker: workers[i],
+      index: i
+    }];
+
+  } else {
+
+    selected = getSelectedWorkers();
+
+  }
+
+  if (!selected.length) {
+    alert("Prvo označi radnike ili izaberi radnika u tabeli.");
+    return;
+  }
+
+  const data = selected.map(x => x.worker);
+
+  const params = new URLSearchParams();
+
+  params.set("workers", JSON.stringify(data));
+
+  window.open(
+    "./EXCELOBRAZAC_JS3100_IZVJESTAJ.html?" + params.toString(),
+    "_blank"
+  );
+
+}
+
+// ŠTAMPANJE OBRAZACA
+function printWorkers(list) {
+
+  if (!list.length) {
+    alert("Nema radnika za štampanje.");
+    return;
+  }
+
+  const windows = [];
+
+  list.forEach(x => {
+
+    const w = x.worker;
+
+    const params = new URLSearchParams();
+
+    Object.entries({
+      ime: w.ime,
+      prezime: w.prezime,
+      jmbg: w.jmbg,
+      adresa: w.adresa,
+      opcina: w.opcina,
+      telefon: w.telefon,
+      datumRodjenja: w.datumRodjenja,
+      spol: w.spol,
+      sprema: w.sprema,
+      zanimanje: w.zanimanje,
+      djevojacko: w.djevojacko,
+      emailRadnik: w.email,
+      vrsta: "prijava"
+    }).forEach(([k,v]) => {
+      params.set(k, String(v ?? ""));
+    });
+
+    windows.push(
+      "./OBRAZAC_JS3100_IZVJESTAJ.html?" + params.toString()
+    );
+
+  });
+
+  if (list.length === 1) {
+    const win = window.open(windows[0], "_blank");
+    if (!win) alert("Dozvoli otvaranje iskačućih prozora u pregledniku.");
+    return;
+  }
+
+  alert(
+    "Za štampanje više radnika otvoriće se zaseban obrazac za svakog radnika. " +
+    "Preglednik može blokirati više iskačućih prozora; dozvoli ih za ovu stranicu."
+  );
+
+  windows.forEach(url => window.open(url, "_blank"));
+
+}
+
+// ŠTAMPAJ OZNAČENE
+function printSelected() {
+  printWorkers(getSelectedWorkers());
+}
+
+// ŠTAMPAJ SVE
+function printAll() {
+  printWorkers(
+    workers.map((worker,index) => ({
+      worker,
+      index
+    }))
+  );
+}
+
+// PDF – OTVARA OBRASCE ZA ŠTAMPU U PDF
+function pdfSelected() {
+  printSelected();
+}
+
+// PDF – SVI
+function pdfAll() {
+  printAll();
 }
 
 // EXCEL PREDLOŽAK
