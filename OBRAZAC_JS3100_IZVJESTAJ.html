@@ -1,977 +1,1107 @@
-
 <!DOCTYPE html>
 <html lang="bs">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Obrazac JS3100</title>
+<title>JS3100E – Evidencija radnika</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
-@page {
-  size: A4 portrait;
-  margin: 8mm;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  padding: 15px;
-  background: #ddd;
-  color: #111;
-  font-family: "Times New Roman", serif;
-  font-size: 11pt;
-}
-
-.sheet {
-  width: 194mm;
-  min-height: 280mm;
-  margin: auto;
-  padding: 0;
-  background: white;
-}
-
-.header {
-  display: grid;
-  grid-template-columns: 1.05fr 1.1fr .75fr;
-  height: 18mm;
-  border: 3px solid #000;
-  text-align: center;
-  align-items: stretch;
-}
-
-.header > div {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 2px 5px;
-  border-right: 3px solid #000;
-  font-weight: bold;
-  line-height: 1.05;
-  font-size: 11pt;
-}
-
-.header > div:last-child {
-  border-right: 0;
-}
-
-.header .main-title {
-  display: flex;
-  flex-direction: column;
-  font-size: 15pt;
-  line-height: 1.1;
-}
-
-.barcode {
-  font-style: italic;
-  font-size: 17pt !important;
-  color: #888;
-}
-
-.part-heading {
-  height: 5mm;
-  text-align: center;
-  font-weight: bold;
-  font-size: 12pt;
-  line-height: 5mm;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-.outer {
-  border: 3px solid #000;
-}
-
-td {
-  border: 1px solid #222;
-  padding: 2px 4px;
-  vertical-align: middle;
-  line-height: 1.05;
-}
-
-.first td {
-  height: 9mm;
-}
-
-.first .row-tall td {
-  height: 10mm;
-}
-
-.second td {
-  height: 6.5mm;
-}
-
-.second .education-row td {
-  height: 6mm;
-}
-
-.third td {
-  height: 6.5mm;
-}
-
-.fourth td {
-  padding: 3px 5px;
-}
-
-.label {
-  display: block;
-  margin-bottom: 1px;
-}
-
-input[type="text"],
-input[type="email"] {
-  font-family: "Times New Roman", serif;
-  font-size: 11pt;
-}
-
-.text-input {
-  width: 100%;
-  height: 18px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  padding: 0 2px;
-}
-
-.text-input:focus {
-  background: #fffde5;
-}
-
-.digits {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-}
-
-.digit {
-  width: 6.2mm;
-  height: 6.2mm;
-  border: 1px solid #111;
-  border-radius: 0;
-  padding: 0;
-  text-align: center;
-  font-family: Arial, sans-serif;
-  font-size: 11pt;
-  background: transparent;
-  outline: none;
-}
-
-.digit.small {
-  width: 5.8mm;
-  height: 5.8mm;
-}
-
-.digit:focus {
-  background: #fff4c4;
-}
-
-.date-fields {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.date-fields input {
-  width: 6mm;
-  height: 6mm;
-  border: 1px solid #111;
-  border-radius: 0;
-  text-align: center;
-  padding: 0;
-  font-family: Arial, sans-serif;
-  font-size: 10pt;
-}
-
-.date-fields input.year {
-  width: 9mm;
-}
-
-.date-fields .slash {
-  font-weight: bold;
-  padding: 0 1px;
-}
-
-.check-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 10pt;
-}
-
-.check-list label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.check-list input {
-  width: 5mm;
-  height: 5mm;
-  margin: 0;
-}
-
-.sex-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  font-weight: bold;
-}
-
-.sex-line label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.sex-line input {
-  width: 5mm;
-  height: 5mm;
-  margin: 0;
-}
-
-.education {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  text-align: center;
-  font-size: 9pt;
-}
-
-.education label {
-  border-right: 1px solid #222;
-  padding: 2px 0;
-  white-space: nowrap;
-}
-
-.education label:last-child {
-  border-right: 0;
-}
-
-.education input {
-  display: none;
-}
-
-.education label:has(input:checked) {
-  background: #ddd;
-  font-weight: bold;
-}
-
-.small-boxes {
-  display: flex;
-  gap: 1px;
-}
-
-.small-boxes input {
-  width: 5mm;
-  height: 5mm;
-  border: 1px solid #111;
-  border-radius: 0;
-  text-align: center;
-  padding: 0;
-}
-
-.inline-field {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.inline-field .text-input {
-  border-bottom: 1px solid #777;
-}
-
-.signature-cell {
-  vertical-align: top;
-}
-
-.signature-space {
-  height: 18mm;
-}
-
-.signature-space.short {
-  height: 11mm;
-}
-
-.signature-space.tall {
-  height: 25mm;
-}
-
-.statement {
-  font-size: 10pt;
-  line-height: 1.1;
-}
-
-.stamp-cell {
-  text-align: center;
-  vertical-align: middle;
-  font-size: 12pt;
-}
-
-.print-area {
-  text-align: center;
-  padding: 8px;
-}
-
-button {
-  padding: 8px 18px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-@media print {
-  body {
-    padding: 0;
-    background: white;
-  }
-
-  .sheet {
-    width: 194mm;
-    min-height: 0;
-    margin: 0;
-  }
-
-  .print-area {
-    display: none;
-  }
-
-  input {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#edf1f5;color:#17212b;margin:0}
+header{background:#173b63;color:white;padding:18px 22px}
+header h1{margin:0;font-size:22px}
+main{max-width:1250px;margin:22px auto;padding:0 14px}
+.panel{background:white;padding:17px;border-radius:8px;margin-bottom:15px;box-shadow:0 2px 7px #0000000d}
+h2{font-size:17px;margin:0 0 12px}
+button{background:#205d91;color:white;border:0;border-radius:5px;padding:10px 14px;margin:4px;cursor:pointer}
+button:hover{filter:brightness(.92)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#e5ebf1;color:#173b63}
+.danger{background:#9e2a2b;color:white}
+.excel-button{background:#287447}
+.print-button{background:#67469a}
+input,select,textarea{padding:10px;border:1px solid #aab5c0;border-radius:4px;font-size:14px;max-width:100%}
+#search{width:100%;margin:8px 0}
+.small{font-size:12px;color:#687787}
+.status{background:#eaf3fc;padding:12px;border-radius:5px;margin-top:10px;font-size:13px;line-height:1.7}
+.file-status{background:#edf7ef;border-left:4px solid #32834b;padding:13px;border-radius:5px;margin-top:12px;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left;vertical-align:middle}
+th{background:#edf2f7}
+.actions{white-space:nowrap}
+.school-data{background:#f5f8fb;padding:12px;border-radius:5px}
+.selection-actions{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:12px 0}
+.checkbox-cell{text-align:center;width:55px}
+.worker-checkbox{width:17px;height:17px;cursor:pointer}
+.procedure-choice{display:flex;flex-wrap:wrap;gap:18px;align-items:center;background:#f0f5fa;border:1px solid #cbd8e5;border-radius:6px;padding:14px;margin:12px 0}
+.procedure-choice label{display:flex;align-items:center;gap:8px;font-weight:bold;cursor:pointer}
+.procedure-choice input{width:18px;height:18px}
+.procedure-info{font-size:13px;color:#173b63;margin-top:8px;font-weight:bold}
+.editor-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.editor-field{display:flex;flex-direction:column;gap:5px}
+.editor-field label{font-size:12px;font-weight:bold;color:#526273}
+.editor-field input,.editor-field textarea{width:100%}
+.editor-section{border:1px solid #dce3ea;border-radius:6px;padding:13px;margin:12px 0}
+.editor-section h3{margin:0 0 12px;font-size:15px;color:#173b63}
+.notice{background:#fff8e6;border-left:4px solid #d6a32b;padding:10px;font-size:12px;line-height:1.6}
+@mediamax-width:650px
 </style>
 </head>
 
 <body>
-<div class="sheet">
+<header>
+<h1>JS3100E – Evidencija radnika</h1>
+<p>Učitavanje Excel baze i priprema prijave ili odjave osiguranja</p>
+</header>
 
-  <!-- ZAGLAVLJE -->
-  <div class="header">
-    <div>
-      <span>
-        Federacija Bosne i Hercegovine<br>
-        Federalno ministarstvo finansija/financija<br>
-        Porezna uprava
-      </span>
-    </div>
+<main>
 
-    <div class="main-title">
-      <span>Obrazac JS3100</span>
-      <span>Prijava/Promjena/Odjava osiguranja</span>
-    </div>
+<section class="panel">
+<h2>1. Izbor postupka osiguranja</h2>
+<p class="small">Izabrani postupak primjenjuje se na radnike i obrasce koje otvaraš.</p>
+<div class="procedure-choice">
+<label><input type="radio" name="vrstaPostupka" value="prijava" checked onchange="setVrsta(this.value)"> PRIJAVA OSIGURANJA</label>
+<label><input type="radio" name="vrstaPostupka" value="odjava" onchange="setVrsta(this.value)"> ODJAVA OSIGURANJA</label>
+</div>
+<div class="procedure-info" id="procedureInfo">Trenutno odabrano: PRIJAVA OSIGURANJA</div>
+</section>
 
-    <div class="barcode">Bar kod</div>
-  </div>
+<section class="panel">
+<h2>2. Excel baza radnika</h2>
+<p class="small">Učitaj jedan ili više Excel fajlova. Podaci se čuvaju u pregledniku i automatski učitavaju pri sljedećem otvaranju.</p>
 
-  <!-- PRVI DIO -->
-  <div class="part-heading">
-    Prvi dio – Podaci o obvezniku uplate doprinosa
-  </div>
+<input type="file" id="excelFile" accept=".xlsx,.xls,.csv" hidden>
+<input type="file" id="excelFilesMulti" accept=".xlsx,.xls,.csv" multiple hidden>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
 
-  <table class="outer first">
-    <colgroup>
-      <col style="width:52%">
-      <col style="width:21%">
-      <col style="width:27%">
-    </colgroup>
+<button type="button" class="excel-button" onclick="document.getElementById('excelFile').click()">UBACI POJEDINAČNI EXCEL</button>
+<button type="button" class="excel-button" onclick="document.getElementById('excelFilesMulti').click()">+ DODAJ VIŠE EXCEL FAJLOVA</button>
+<button type="button" class="secondary" onclick="downloadTemplate()">Preuzmi Excel predložak</button>
+<button type="button" onclick="downloadExcel()" id="exportBtn" disabled>Preuzmi Excel evidenciju</button>
+<button type="button" class="secondary" onclick="makeBackup()">Napravi sigurnosnu kopiju</button>
+<button type="button" class="secondary" onclick="document.getElementById('restoreFile').click()">Vrati podatke iz kopije</button>
+<button type="button" class="danger" onclick="clearSavedData()">Obriši sačuvane podatke</button>
 
-    <tr>
-      <td>
-        <div class="inline-field">
-          <span>1) JIB/JMB</span>
-          <div class="digits" data-digits="jib" data-length="13"></div>
-        </div>
-      </td>
+<div class="status" id="status">Prvo učitaj Excel datoteku.</div>
+<div class="file-status" id="fileLocation"><b>Podaci o Excel datoteci</b><br>Datoteka još nije učitana.</div>
+<div class="notice">Sigurnosna kopija sadrži lične podatke radnika. Čuvaj je na sigurnom mjestu. Podaci u localStorage nisu šifrirani.</div>
+</section>
 
-      <td>
-        <span class="label">5) Šifra općine</span>
-        <div class="digits" data-digits="sifraOpcine" data-length="3" data-small="1"></div>
-      </td>
+<section class="panel">
+<h2>3. Pretraga i odabir radnika</h2>
+<input id="search" placeholder="Unesi ime, prezime ili JMBG..." oninput="showWorkers()">
+<p class="small" id="workerCount">Ukupno radnika: 0</p>
 
-      <td rowspan="2">
-        <span class="label">6) Vrsta prijave</span>
-        <div class="check-list">
-          <label><input type="radio" name="vrsta" value="Prijava osiguranja"> Prijava osiguranja</label>
-          <label><input type="radio" name="vrsta" value="Promjena podataka o osiguranju"> Promjena podataka o osiguranju</label>
-          <label><input type="radio" name="vrsta" value="Odjava osiguranja"> Odjava osiguranja</label>
-        </div>
-      </td>
-    </tr>
-
-    <tr>
-      <td colspan="2">
-        2) Naziv obveznika uplate doprinosa:
-        <input class="text-input" id="nazivOb">
-      </td>
-    </tr>
-
-    <tr>
-      <td colspan="2">
-        3) Adresa obveznika uplate doprinosa:
-        <input class="text-input" id="adresaOb">
-      </td>
-      <td>
-        7) Telefon:
-        <input class="text-input" id="telefonOb">
-      </td>
-    </tr>
-
-    <tr>
-      <td colspan="2">
-        4) Grad i poštanski broj:
-        <input class="text-input" id="gradPosta">
-      </td>
-      <td>
-        8) E-mail:
-        <input class="text-input" id="emailOb">
-      </td>
-    </tr>
-  </table>
-
-  <!-- DRUGI DIO -->
-  <div class="part-heading">
-    Drugi dio – Podaci o osiguraniku
-  </div>
-
-  <table class="outer second">
-    <colgroup>
-      <col style="width:4%">
-      <col style="width:38%">
-      <col style="width:58%">
-    </colgroup>
-
-    <tr>
-      <td class="center">1</td>
-      <td>JMB ili lični identifikacioni broj (za strance)</td>
-      <td>
-        <div class="digits" data-digits="jmb" data-length="13"></div>
-      </td>
-    </tr>
-
-    <tr>
-      <td class="center">2</td>
-      <td>Prezime i ime osiguranika</td>
-      <td><input class="text-input" id="imePrezime"></td>
-    </tr>
-
-    <tr>
-      <td class="center">3</td>
-      <td>Djevojačko prezime</td>
-      <td><input class="text-input" id="djevojackoPrezime"></td>
-    </tr>
-
-    <tr>
-      <td class="center">4</td>
-      <td>Datum rođenja</td>
-      <td><div class="date-fields" data-date="datumRodjenja"></div></td>
-    </tr>
-
-    <tr>
-      <td class="center">5</td>
-      <td>Spol</td>
-      <td class="sex-line">
-        <label>Ženski: <input type="radio" name="spol" value="Ženski"></label>
-        <label>Muški: <input type="radio" name="spol" value="Muški"></label>
-      </td>
-    </tr>
-
-    <tr>
-      <td class="center">6</td>
-      <td>Adresa prebivališta</td>
-      <td><input class="text-input" id="adresaPrebivalista"></td>
-    </tr>
-
-    <tr>
-      <td class="center">7</td>
-      <td>Općina prebivališta</td>
-      <td>
-        <div class="inline-field">
-          <strong>Šifra općine:</strong>
-          <div class="digits" data-digits="opcinaOsiguranika" data-length="3" data-small="1"></div>
-          <input class="text-input" id="opcinaPrebivalista">
-        </div>
-      </td>
-    </tr>
-
-    <tr>
-      <td class="center">8</td>
-      <td>
-        Kontakt adresa – ulica i broj<br>
-        (ako se razlikuje od adrese prebivališta)
-      </td>
-      <td><input class="text-input" id="kontaktAdresa"></td>
-    </tr>
-
-    <tr>
-      <td class="center">9</td>
-      <td>
-        Kontakt adresa – Poštanski broj i mjesto<br>
-        (ako se razlikuje od adrese prebivališta)
-      </td>
-      <td>
-        <div class="inline-field">
-          <strong>Poštanski broj:</strong>
-          <div class="digits" data-digits="postanskiBroj" data-length="5" data-small="1"></div>
-          <strong>Mjesto:</strong>
-          <input class="text-input" id="kontaktMjesto">
-        </div>
-      </td>
-    </tr>
-
-    <tr>
-      <td class="center">10</td>
-      <td>E-mail adresa</td>
-      <td><input class="text-input" id="emailOsiguranika"></td>
-    </tr>
-
-    <tr class="education-row">
-      <td class="center">11</td>
-      <td>Stručna sprema</td>
-      <td>
-        <div class="education">
-          <label><input type="radio" name="strucnaSprema" value="DR">DR</label>
-          <label><input type="radio" name="strucnaSprema" value="MR">MR</label>
-          <label><input type="radio" name="strucnaSprema" value="VSS">VSS</label>
-          <label><input type="radio" name="strucnaSprema" value="VŠS">VŠS</label>
-          <label><input type="radio" name="strucnaSprema" value="SSS">SSS</label>
-          <label><input type="radio" name="strucnaSprema" value="Niža">Niža</label>
-          <label><input type="radio" name="strucnaSprema" value="VKV">VKV</label>
-          <label><input type="radio" name="strucnaSprema" value="KV">KV</label>
-          <label><input type="radio" name="strucnaSprema" value="PK">PK</label>
-          <label><input type="radio" name="strucnaSprema" value="NK">NK</label>
-        </div>
-      </td>
-    </tr>
-  </table>
-
-  <!-- TREĆI DIO -->
-  <div class="part-heading">
-    Treći dio – Podaci o osiguranju
-  </div>
-
-  <table class="outer third">
-    <colgroup>
-      <col style="width:4%">
-      <col style="width:38%">
-      <col style="width:58%">
-    </colgroup>
-
-    <tr>
-      <td class="center">1</td>
-      <td>Dnevno radno vrijeme</td>
-      <td>
-        <div class="inline-field">
-          <strong>Sati:</strong>
-          <div class="digits" data-digits="radniSati" data-length="2" data-small="1"></div>
-          <strong>Minuta:</strong>
-          <div class="digits" data-digits="radneMinute" data-length="2" data-small="1"></div>
-        </div>
-      </td>
-    </tr>
-
-    <tr>
-      <td class="center">2</td>
-      <td>Osnov osiguranja</td>
-      <td>
-        <input class="text-input" id="osnovOsiguranja">
-      </td>
-    </tr>
-
-    <tr>
-      <td class="center">3</td>
-      <td>Zanimanje</td>
-      <td>
-        <input class="text-input" id="zanimanje">
-      </td>
-    </tr>
-
-    <tr>
-      <td class="center">4</td>
-      <td>Stručna sprema koja se traži na radnom mjestu</td>
-      <td>
-        <div class="education">
-          <label><input type="radio" name="trazenaSprema" value="DR">DR</label>
-          <label><input type="radio" name="trazenaSprema" value="MR">MR</label>
-          <label><input type="radio" name="trazenaSprema" value="VSS">VSS</label>
-          <label><input type="radio" name="trazenaSprema" value="VŠS">VŠS</label>
-          <label><input type="radio" name="trazenaSprema" value="SSS">SSS</label>
-          <label><input type="radio" name="trazenaSprema" value="Niža">Niža</label>
-          <label><input type="radio" name="trazenaSprema" value="VKV">VKV</label>
-          <label><input type="radio" name="trazenaSprema" value="KV">KV</label>
-          <label><input type="radio" name="trazenaSprema" value="PK">PK</label>
-          <label><input type="radio" name="trazenaSprema" value="NK">NK</label>
-        </div>
-      </td>
-    </tr>
-
-    <tr>
-      <td class="center">5</td>
-      <td>Datum prijave/odjave/promjene osiguranja</td>
-      <td><div class="date-fields" data-date="datumOsiguranja"></div></td>
-    </tr>
-
-    <tr>
-      <td class="center">6</td>
-      <td>Osnov za uplatu doprinosa</td>
-      <td><input class="text-input" id="osnovUplate"></td>
-    </tr>
-
-    <tr>
-      <td class="center">7</td>
-      <td>Staž sa uvećanim trajanjem</td>
-      <td style="padding:0">
-        <table style="height:100%">
-          <tr>
-            <td style="width:55%">Šifra radnog mjesta</td>
-            <td>
-              <div class="digits" data-digits="sifraRadnogMjesta" data-length="4" data-small="1"></div>
-            </td>
-          </tr>
-          <tr>
-            <td>Stepen uvećanja</td>
-            <td>
-              <div class="inline-field">
-                <div class="digits" data-digits="stepenUvecanja" data-length="2" data-small="1"></div>
-                <strong>/12</strong>
-              </div>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-
-  <!-- ČETVRTI DIO -->
-  <div class="part-heading">
-    Četvrti dio – Potvrda i prijem
-  </div>
-
-  <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
-    <colgroup>
-      <col style="width:68%">
-      <col style="width:32%">
-    </colgroup>
-
-    <tr>
-      <td class="no-border" style="text-align:center; font-weight:bold">
-        Ovjera predstavnika obveznika uplate doprinosa
-      </td>
-      <td class="no-border" style="text-align:center; font-weight:bold">
-        Ovjera prijema u Poreznoj upravi
-      </td>
-    </tr>
-  </table>
-
-  <table class="outer fourth">
-    <colgroup>
-      <col style="width:56%">
-      <col style="width:14%">
-      <col style="width:30%">
-    </colgroup>
-
-    <tr>
-      <td colspan="2" class="signature-cell">
-        Potpis podnosioca prijave:
-        <div class="signature-space short"></div>
-      </td>
-      <td class="signature-cell" rowspan="4">
-        Ime i prezime službenika Porezne uprave:
-        <div class="signature-space tall"></div>
-        <hr>
-        Potpis službenika Porezne uprave:
-        <div class="signature-space tall"></div>
-        <hr>
-        Datum prijema prijave:
-        <div class="signature-space"></div>
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        Ime i prezime lica koje je popunilo prijavu:
-        <input class="text-input" id="popunioIme">
-      </td>
-      <td class="signature-cell">
-        Potpis lica koje je popunilo prijavu:
-        <div class="signature-space short"></div>
-        <hr>
-        Datum:
-        <div class="date-fields" data-date="datumPotpis"></div>
-      </td>
-    </tr>
-
-    <tr>
-      <td colspan="2">
-        Telefonski broj lica koje je popunilo prijavu:
-        <input class="text-input" id="telefonPopunio">
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        <div class="statement">
-          <strong>Odgovornost lica koje je popunilo prijavu:</strong>
-          Izjavljujem da sam pregledao/la ovu prijavu i da su uneseni podaci,
-          po mom najboljem znanju i vjerovanju, vjerodostojni, tačni i potpuni.
-        </div>
-      </td>
-      <td class="stamp-cell">MP</td>
-    </tr>
-  </table>
-
-  <div class="print-area">
-    <button type="button" onclick="window.print()">ŠTAMPAJ / SAČUVAJ KAO PDF</button>
-  </div>
-
+<div class="selection-actions">
+<button type="button" onclick="selectAll()">OZNAČI SVE</button>
+<button type="button" class="secondary" onclick="clearSelection()">PONIŠTI OZNAKE</button>
+<button type="button" class="danger" id="deleteSelectedBtn" onclick="deleteSelectedWorkers()" disabled>OBRIŠI OZNAČENE</button>
+<button type="button" class="print-button" onclick="printSelected()">ŠTAMPAJ OZNAČENE</button>
+<button type="button" class="print-button" onclick="printAll()">ŠTAMPAJ SVE</button>
+<button type="button" class="secondary" onclick="pdfSelected()">PDF – OZNAČENI</button>
+<button type="button" class="secondary" onclick="pdfAll()">PDF – SVI</button>
+<button type="button" class="excel-button" onclick="openExcelForm()">EXCEL OBRAZAC – OZNAČENI</button>
 </div>
 
+<p class="small" id="selectionCount">Označeno radnika: 0</p>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th class="checkbox-cell">Odabir</th>
+<th>Ime i prezime</th>
+<th>JMBG</th>
+<th>Adresa</th>
+<th>Općina</th>
+<th>Obrazac</th>
+<th>Excel</th>
+</tr>
+</thead>
+<tbody id="workers">
+<tr><td colspan="7">Učitaj Excel datoteku.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="panel" id="workerEditor">
+<h2>4. Pregled i uređivanje podataka radnika</h2>
+<p class="small">Izaberi radnika u tabeli ili se kreći dugmadima PRETHODNI i SLJEDEĆI. Izmjene sačuvaj dugmetom na dnu.</p>
+
+<div class="editor-nav">
+<button type="button" class="secondary" id="prevWorkerBtn" onclick="previousWorker()">← PRETHODNI</button>
+<strong id="editorPosition">Nije izabran radnik</strong>
+<button type="button" class="secondary" id="nextWorkerBtn" onclick="nextWorker()">SLJEDEĆI →</button>
+</div>
+
+<div id="editorContent">
+<p class="small">Nema izabranog radnika.</p>
+</div>
+
+<div class="editor-nav">
+<button type="button" onclick="saveWorkerEdits()">SAČUVAJ IZMJENE</button>
+<button type="button" class="secondary" onclick="renderWorkerEditor()">Odbaci nesnimljene izmjene</button>
+<button type="button" class="danger" id="deleteCurrentBtn" onclick="deleteCurrentWorker()" disabled>OBRIŠI OVOG RADNIKA</button>
+</div>
+<div class="small" id="editorStatus"></div>
+</section>
+
+<section class="panel">
+<h2>5. Podaci škole – obveznika uplate</h2>
+<div class="school-data">
+<p><b>JU Mješovita srednja elektro-mašinska škola Lukavac</b></p>
+<p class="small">
+JIB: 4209142890004<br>
+Adresa: Školska 5, 75300 Lukavac<br>
+Telefon: 035/553-377<br>
+Email: ems.lukavac@montk.gov.ba
+</p>
+</div>
+<p class="small">Ovi podaci se automatski šalju u obrazac JS3100E.</p>
+</section>
+
+</main>
+
 <script>
-const school = {
+"use strict";
+
+const STORAGE_WORKERS_KEY = "js3100_radnici_v1";
+const STORAGE_ZAPISI_KEY = "js3100_zapisi_v1";
+const STORAGE_FILE_KEY = "js3100_zadnja_datoteka";
+const STORAGE_VRSTA_KEY = "js3100_vrsta_v1";
+
+let workbook = null;
+let workers = [];
+let records = [];
+let selectedWorkers = new Set();
+let currentWorkerIndex = -1;
+let selectedVrsta = "prijava";
+
+const SCHOOL_DATA = {
+  nazivObveznika: "JU Mješovita srednja elektro-mašinska škola Lukavac",
   jib: "4209142890004",
-  naziv: "JU Mješovita srednja elektro-mašinska škola Lukavac",
-  adresaOb: "Školska 5",
-  gradPosta: "75300 Lukavac",
-  telefonOb: "035/553-377",
-  emailOb: "ems.lukavac@montk.gov.ba"
+  adresaObveznika: "Školska 5, 75300 Lukavac",
+  telefonObveznika: "035/553-377",
+  emailObveznika: "ems.lukavac@montk.gov.ba"
 };
 
-/* GENERISANJE KUĆICA */
-function createDigitBoxes() {
-  document.querySelectorAll("[data-digits]").forEach(group => {
-    const name = group.dataset.digits;
-    const length = Number(group.dataset.length);
-    const small = group.dataset.small === "1";
+const WORKER_LABELS = {
+  ime:"Ime", prezime:"Prezime", jmbg:"JMBG",
+  adresa:"Adresa prebivališta", opcina:"Općina prebivališta",
+  telefon:"Telefon", datumRodjenja:"Datum rođenja",
+  spol:"Spol", sprema:"Stručna sprema", zanimanje:"Zanimanje",
+  djevojacko:"Djevojačko prezime", email:"Email"
+};
 
-    for (let i = 0; i < length; i++) {
-      const input = document.createElement("input");
-      input.type = "text";
-      input.inputMode = "numeric";
-      input.maxLength = 1;
-      input.className = small ? "digit small" : "digit";
-      input.dataset.group = name;
-      input.autocomplete = "off";
+const RECORD_LABELS = {
+  jib:"JIB obveznika",
+  sifraOpcineObveznika:"Šifra općine obveznika",
+  nazivObveznika:"Naziv obveznika",
+  adresaObveznika:"Adresa obveznika",
+  gradPostaObveznika:"Grad i poštanski broj",
+  telefonObveznika:"Telefon obveznika",
+  emailObveznika:"Email obveznika",
+  vrstaPrijave:"Vrsta prijave",
+  jmb:"JMB osiguranika",
+  imePrezime:"Ime i prezime osiguranika",
+  djevojackoPrezime:"Djevojačko prezime",
+  datumRodjenja:"Datum rođenja",
+  spol:"Spol",
+  adresaPrebivalista:"Adresa prebivališta",
+  opcinaPrebivalista:"Općina prebivališta",
+  sifraOpcineOsiguranika:"Šifra općine osiguranika",
+  kontaktAdresa:"Kontakt adresa (ulica i broj)",
+  kontaktMjestoPosta:"Kontakt adresa (poštanski broj i mjesto)",
+  emailOsiguranika:"Email osiguranika",
+  strucnaSprema:"Stručna sprema",
+  radniSati:"Dnevno radno vrijeme – sati",
+  radneMinute:"Dnevno radno vrijeme – minute",
+  osnovOsiguranja:"Osnov osiguranja",
+  zanimanje:"Zanimanje",
+  trazenaSprema:"Tražena stručna sprema",
+  datumPrijave:"Datum prijave",
+  osnovUplate:"Osnov za uplatu doprinosa"
+};
 
-      input.addEventListener("input", () => {
-        input.value = input.value.replace(/\D/g, "").slice(0, 1);
-        if (input.value && input.nextElementSibling) {
-          input.nextElementSibling.focus();
-        }
-      });
-
-      input.addEventListener("keydown", event => {
-        if (event.key === "Backspace" && !input.value &&
-            input.previousElementSibling) {
-          input.previousElementSibling.focus();
-        }
-        if (event.key === "ArrowLeft" && input.previousElementSibling) {
-          input.previousElementSibling.focus();
-        }
-        if (event.key === "ArrowRight" && input.nextElementSibling) {
-          input.nextElementSibling.focus();
-        }
-      });
-
-      input.addEventListener("paste", event => {
-        event.preventDefault();
-        const value = (event.clipboardData || window.clipboardData)
-          .getData("text").replace(/\D/g, "");
-        fillDigits(name, value);
-      });
-
-      group.appendChild(input);
-    }
-  });
-}
-
-/* POPUNJAVANJE CIFARA */
-function fillDigits(name, value) {
-  const inputs = [...document.querySelectorAll(
-    '[data-group="' + name + '"]'
-  )];
-
-  const digits = String(value || "").replace(/\D/g, "");
-
-  inputs.forEach((input, index) => {
-    input.value = digits[index] || "";
-  });
-}
-
-function getDigits(name) {
-  return [...document.querySelectorAll(
-    '[data-group="' + name + '"]'
-  )].map(input => input.value).join("");
-}
-
-/* DATUMSKA POLJA */
-function createDateBoxes() {
-  document.querySelectorAll("[data-date]").forEach(group => {
-    const name = group.dataset.date;
-
-    ["day", "month", "year"].forEach((part, index) => {
-      if (index > 0) {
-        const slash = document.createElement("span");
-        slash.className = "slash";
-        slash.textContent = "/";
-        group.appendChild(slash);
-      }
-
-      const input = document.createElement("input");
-      input.type = "text";
-      input.inputMode = "numeric";
-      input.maxLength = part === "year" ? 4 : 2;
-      input.dataset.dateName = name;
-      input.dataset.part = part;
-
-      if (part === "year") input.className = "year";
-
-      input.addEventListener("input", () => {
-        input.value = input.value.replace(/\D/g, "");
-        if (input.value.length === input.maxLength) {
-          const next = input.nextElementSibling?.nextElementSibling;
-          if (next && next.tagName === "INPUT") next.focus();
-        }
-      });
-
-      group.appendChild(input);
-    });
-  });
-}
-
-function setDate(name, value) {
-  if (!value) return;
-
-  let day = "", month = "", year = "";
-  const text = String(value).trim();
-
-  let match = text.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-
-  if (match) {
-    day = match[1];
-    month = match[2];
-    year = match[3];
-  } else {
-    match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (match) {
-      year = match[1];
-      month = match[2];
-      day = match[3];
-    }
-  }
-
-  document.querySelectorAll('[data-date-name="' + name + '"]')
-    .forEach(input => {
-      if (input.dataset.part === "day") input.value = day;
-      if (input.dataset.part === "month") input.value = month;
-      if (input.dataset.part === "year") input.value = year;
-    });
-}
-
-function setValue(id, value) {
-  const element = document.getElementById(id);
-  if (element && value !== null && value !== undefined) {
-    element.value = value;
+function persistData() {
+  try {
+    localStorage.setItem(STORAGE_WORKERS_KEY, JSON.stringify(workers));
+    localStorage.setItem(STORAGE_ZAPISI_KEY, JSON.stringify(records));
+    localStorage.setItem(STORAGE_VRSTA_KEY, selectedVrsta);
+    return true;
+  } catch (e) {
+    alert("Greška pri čuvanju podataka u pregledniku. Memorija je možda puna.\n\n" + e.message);
+    return false;
   }
 }
 
-function setRadio(name, value) {
-  if (!value) return;
-
-  const wanted = String(value).toLowerCase().trim();
-  const radios = [...document.querySelectorAll(
-    'input[type="radio"][name="' + name + '"]'
-  )];
-
-  let found = radios.find(r => r.value.toLowerCase() === wanted);
-
-  if (!found) {
-    if (wanted.includes("promjen")) {
-      found = radios.find(r => r.value.toLowerCase().includes("promjen"));
-    } else if (wanted.includes("odjav")) {
-      found = radios.find(r => r.value.toLowerCase().includes("odjav"));
-    } else if (wanted.includes("prijav")) {
-      found = radios.find(r => r.value.toLowerCase().includes("prijav"));
-    }
-  }
-
-  if (found) found.checked = true;
+function setVrsta(value) {
+  selectedVrsta = value === "odjava" ? "odjava" : "prijava";
+  const radio = document.querySelector(`input[name="vrstaPostupka"][value="${selectedVrsta}"]`);
+  if (radio) radio.checked = true;
+  document.getElementById("procedureInfo").textContent =
+    selectedVrsta === "odjava"
+      ? "Trenutno odabrano: ODJAVA OSIGURANJA"
+      : "Trenutno odabrano: PRIJAVA OSIGURANJA";
+  try { localStorage.setItem(STORAGE_VRSTA_KEY, selectedVrsta); }
+  catch(e) { console.warn("Nije moguće sačuvati postupak.", e); }
 }
 
-/* AUTOMATSKO POPUNJAVANJE */
-function fillForm() {
-  const params = new URLSearchParams(window.location.search);
+function norm(v) {
+  return String(v ?? "").toLowerCase().trim().replace(/[\s_\-./]/g, "");
+}
 
-  fillDigits("jib", school.jib);
-  setValue("nazivOb", school.naziv);
-  setValue("adresaOb", school.adresaOb);
-  setValue("gradPosta", school.gradPosta);
-  setValue("telefonOb", school.telefonOb);
-  setValue("emailOb", school.emailOb);
+function getValue(row, names) {
+  for (const key of Object.keys(row)) {
+    if (names.includes(norm(key))) return row[key] ?? "";
+  }
+  return "";
+}
 
-  const vrsta = params.get("vrsta");
-  if (vrsta) setRadio("vrsta", vrsta);
+function excelDate(value) {
+  if (value instanceof Date && !isNaN(value)) return value.toISOString().slice(0,10);
+  if (typeof value === "number" && value > 15000 && value < 90000) {
+    const d = XLSX.SSF.parse_date_code(value);
+    if (d) return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`;
+  }
+  const s = String(value ?? "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+  return "";
+}
 
-  const fields = [
-    "imePrezime",
-    "djevojackoPrezime",
-    "adresaPrebivalista",
-    "opcinaPrebivalista",
-    "kontaktAdresa",
-    "kontaktMjesto",
-    "emailOsiguranika",
-    "zanimanje",
-    "osnovOsiguranja",
-    "osnovUplate",
-    "popunioIme",
-    "telefonPopunio"
-  ];
+function safe(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
 
-  fields.forEach(id => {
-    if (params.has(id)) setValue(id, params.get(id));
-  });
+function cellVal(ws,r,c) {
+  const cell = ws[XLSX.utils.encode_cell({r,c})];
+  return cell && cell.v != null ? String(cell.v).trim() : "";
+}
 
-  const digitParams = {
-    jmb: ["jmb", "jmbg"],
-    sifraOpcine: ["sifraOpcine"],
-    opcinaOsiguranika: ["opcinaOsiguranika"],
-    postanskiBroj: ["postanskiBroj"],
-    radniSati: ["radniSati", "sati"],
-    radneMinute: ["radneMinute", "minute"],
-    sifraRadnogMjesta: ["sifraRadnogMjesta"],
-    stepenUvecanja: ["stepenUvecanja"]
+function digitsInRow(ws,r,cStart,cEnd) {
+  let out = "";
+  for (let c=cStart;c<=cEnd;c++) {
+    const v = cellVal(ws,r,c).replace(/\.0$/,"");
+    if (/^\d$/.test(v)) out += v;
+  }
+  return out;
+}
+
+function parseDate8(d) {
+  return d.length >= 8 ? `${d.slice(4,8)}-${d.slice(2,4)}-${d.slice(0,2)}` : "";
+}
+
+function workerKey(w) {
+  if (w.recordId) return "rec:" + String(w.recordId).trim().toLowerCase();
+  const jmbg = String(w.jmbg || "").trim();
+  const ime = String(w.ime || "").trim().toLowerCase();
+  const prezime = String(w.prezime || "").trim().toLowerCase();
+  if (jmbg && (ime || prezime)) return `jmbg:${jmbg}|${ime}|${prezime}`;
+  if (jmbg) return `jmbg:${jmbg}`;
+  return `name:${ime}|${prezime}`;
+}
+
+function mergeWorkerObjects(existing, incoming) {
+  const merged = { ...existing };
+  for (const [k, v] of Object.entries(incoming)) {
+    if (v !== "" && v != null) merged[k] = v;
+  }
+  if (existing.recordId && !incoming.recordId) merged.recordId = existing.recordId;
+  return merged;
+}
+
+function izdvojiJs3100Podatke(ws,nazivFajla,nazivLista) {
+  const range = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
+  const zapis = {
+    id:`${nazivFajla}::${nazivLista}`,
+    izvorFajl:nazivFajla,
+    list:nazivLista,
+    jib:"",
+    sifraOpcineObveznika:"",
+    nazivObveznika:"",
+    adresaObveznika:"",
+    gradPostaObveznika:"",
+    telefonObveznika:"",
+    emailObveznika:"",
+    vrstaPrijave:"",
+    jmb:"",
+    imePrezime:"",
+    djevojackoPrezime:"",
+    datumRodjenja:"",
+    spol:"",
+    adresaPrebivalista:"",
+    opcinaPrebivalista:"",
+    sifraOpcineOsiguranika:"",
+    kontaktAdresa:"",
+    kontaktMjestoPosta:"",
+    emailOsiguranika:"",
+    strucnaSprema:"",
+    radniSati:"",
+    radneMinute:"",
+    osnovOsiguranja:"",
+    zanimanje:"",
+    trazenaSprema:"",
+    datumPrijave:"",
+    osnovUplate:""
   };
 
-  Object.entries(digitParams).forEach(([group, keys]) => {
-    for (const key of keys) {
-      if (params.has(key)) {
-        fillDigits(group, params.get(key));
-        break;
+  const nivoiSpreme = [
+    ["DR", 35], ["MR", 44], ["VSS", 53], ["VŠS", 62], ["SSS", 71],
+    ["NIŽA", 80], ["VKV", 89], ["KV", 98], ["PK", 107], ["NK", 116]
+  ];
+
+  for (let r=range.s.r;r<=range.e.r;r++) {
+    for (let c=range.s.c;c<=Math.min(range.e.c,50);c++) {
+      const t=cellVal(ws,r,c).toLowerCase();
+      if (!t) continue;
+
+      if (t.includes("1) jib")) zapis.jib=digitsInRow(ws,r+2,0,40).slice(0,13);
+      if (t.includes("5) šifra općine")) zapis.sifraOpcineObveznika=digitsInRow(ws,r+3,45,65).slice(0,3);
+
+      if (t.includes("naziv obveznika")) {
+        for(let rr=r+1;rr<=r+6;rr++){
+          const v=cellVal(ws,rr,0);
+          if(v && !v.toLowerCase().includes("obveznika")){zapis.nazivObveznika=v;break;}
+        }
       }
+
+      if (t.includes("adresa obveznika")) {
+        for(let rr=r+1;rr<=r+5;rr++){
+          const v=cellVal(ws,rr,0);
+          if(v && !v.toLowerCase().includes("obveznika")){zapis.adresaObveznika=v;break;}
+        }
+        zapis.telefonObveznika=cellVal(ws,r+3,46)||cellVal(ws,r+2,46);
+      }
+
+      if (t.includes("grad i poštanski")) {
+        zapis.gradPostaObveznika=cellVal(ws,r+3,0)||cellVal(ws,r+2,0);
+        zapis.emailObveznika=cellVal(ws,r+3,46)||cellVal(ws,r+2,46);
+      }
+
+      if (t.includes("jmb ili lični")) zapis.jmb=digitsInRow(ws,r+1,30,105).slice(0,13);
+      if (t.includes("prezime i ime osiguranika")) zapis.imePrezime=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+      if (t.includes("djevojačko prezime")) zapis.djevojackoPrezime=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+      if (t.includes("datum rođenja")) zapis.datumRodjenja=parseDate8(digitsInRow(ws,r+1,35,80));
+
+      if (t==="spol") {
+        const z=(cellVal(ws,r+1,60)||cellVal(ws,r+1,58)).toLowerCase();
+        const m=(cellVal(ws,r+1,111)||cellVal(ws,r+1,110)).toLowerCase();
+        if(z==="x") zapis.spol="Ženski";
+        else if(m==="x") zapis.spol="Muški";
+      }
+
+      if (t.includes("adresa prebivališta")) zapis.adresaPrebivalista=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+
+      if (t.includes("općina prebivališta")) {
+        for(let cc=35;cc<=100;cc++){
+          const v=cellVal(ws,r,cc);
+          if(v && !v.toLowerCase().includes("općina")){zapis.opcinaPrebivalista=v;break;}
+        }
+      }
+
+      if (t.includes("šifra općine:") && r>70) {
+        zapis.sifraOpcineOsiguranika=digitsInRow(ws,r,55,80).slice(0,3);
+      }
+
+      if (t.includes("kontakt adresa - ulica")) {
+        zapis.kontaktAdresa=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+      }
+
+      if (t.includes("kontakt adresa - poštanski")) {
+        zapis.kontaktMjestoPosta=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+      }
+
+      if (t.includes("e-mail adresa")) zapis.emailOsiguranika=cellVal(ws,r,35)||cellVal(ws,r+1,35);
+
+      if (t.includes("stručna sprema") && !t.includes("traži")) {
+        for (const [naziv, col] of nivoiSpreme) {
+          const m = (cellVal(ws,r+1,col) || cellVal(ws,r,col+1)).toLowerCase();
+          if (m==="x") { zapis.strucnaSprema=naziv; break; }
+        }
+      }
+
+      if (t.includes("dnevno radno vrijeme")) {
+        const satiRaw = digitsInRow(ws,r+1,45,65);
+        const minRaw = digitsInRow(ws,r+1,70,90);
+        if (satiRaw) zapis.radniSati = satiRaw.slice(-2).padStart(2,"0");
+        if (minRaw) zapis.radneMinute = minRaw.slice(-2).padStart(2,"0");
+      }
+
+      if (t.includes("osnova osiguranja")) zapis.osnovOsiguranja=cellVal(ws,r,37)||cellVal(ws,r+1,37);
+      if (t==="zanimanje") zapis.zanimanje=cellVal(ws,r,37)||cellVal(ws,r+1,37);
+
+      if (t.includes("stručna sprema koja se traži")) {
+        for (const [naziv, col] of nivoiSpreme) {
+          const m = (cellVal(ws,r+1,col) || cellVal(ws,r,col+1)).toLowerCase();
+          if (m==="x") { zapis.trazenaSprema=naziv; break; }
+        }
+      }
+
+      if (t.includes("datum prijave")) zapis.datumPrijave=parseDate8(digitsInRow(ws,r+1,35,80));
+      if (t.includes("osnov za uplatu doprinosa")) zapis.osnovUplate=cellVal(ws,r,37)||cellVal(ws,r+1,37);
+    }
+
+    if(r<=15){
+      const marker=(cellVal(ws,r,84)||cellVal(ws,r,85)).toLowerCase();
+      const naziv=cellVal(ws,r,90);
+      if(marker==="x" && naziv) zapis.vrstaPrijave=naziv;
+    }
+  }
+
+  if(!zapis.imePrezime && !zapis.jmb) return null;
+  return zapis;
+}
+
+function displayFileInfo(info,restored=false) {
+  document.getElementById("fileLocation").innerHTML=`
+    <b>${restored?"Posljednja učitana Excel datoteka (sačuvana):":"Uspješno učitana Excel datoteka:"}</b><br>
+    Naziv datoteke: <b>${safe(info.naziv)}</b><br>
+    Veličina: ${safe(info.velicina)}<br>
+    Datum učitavanja: ${safe(info.datum)}<br>
+    Lokacija: ${safe(info.lokacija)}<br>
+    ${restored?"<span class='small'>Zapamćeni podaci o datoteci.</span>":"<b>Podaci su obrađeni.</b>"}`;
+}
+
+async function importExcelFiles(fileList,replaceExisting=false) {
+  const files=[...fileList];
+  if(!files.length) return;
+
+  try {
+    const workersMap=new Map();
+    if(!replaceExisting){
+      for(const w of workers){
+        workersMap.set(workerKey(w),{...w});
+      }
+    }
+
+    const recordsMap=new Map((replaceExisting?[]:records).map(x=>[x.id,x]));
+    let totalSize=0;
+    const names=[];
+    let addedOrUpdatedWorkers=0;
+
+    for(const file of files){
+      names.push(file.name);
+      totalSize+=file.size;
+
+      const data=await file.arrayBuffer();
+      const wb=XLSX.read(data,{type:"array",cellDates:true});
+      workbook=wb;
+
+      const sheet=wb.Sheets["Sheet1"]||wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(sheet,{defval:""});
+
+      const tabularWorkers=rows.map(r=>({
+        ime:String(getValue(r,["ime","firstname"])).trim(),
+        prezime:String(getValue(r,["prezime","lastname"])).trim(),
+        jmbg:String(getValue(r,["jmbg","jbg","jedinstvenimaticnibroj"])).trim(),
+        adresa:String(getValue(r,["adresa","ulica","adresaprebivalista"])).trim(),
+        opcina:String(getValue(r,["opcina","opstina","opcinaprebivalista"])).trim(),
+        telefon:String(getValue(r,["telefon","mobitel"])).trim(),
+        datumRodjenja:excelDate(getValue(r,["datumrodjenja","datumrodenja","rodjen"])),
+        spol:String(getValue(r,["spol","pol"])).trim(),
+        sprema:String(getValue(r,["strucnasprema","sprema","stepenstrucnespreme"])).trim(),
+        zanimanje:String(getValue(r,["zanimanje","radnomjesto","nazivradnogmjesta"])).trim(),
+        djevojacko:String(getValue(r,["djevojackoprezime"])).trim(),
+        email:String(getValue(r,["email","emailadresa"])).trim()
+      })).filter(w=>w.ime||w.prezime||w.jmbg);
+
+      for(const w of tabularWorkers){
+        const k=workerKey(w);
+        const prev=workersMap.get(k);
+        workersMap.set(k,prev?mergeWorkerObjects(prev,w):w);
+        addedOrUpdatedWorkers++;
+      }
+
+      for(const sheetName of wb.SheetNames){
+        if(/^sheet[23]$/i.test(sheetName)) continue;
+        const zapis=izdvojiJs3100Podatke(wb.Sheets[sheetName],file.name,sheetName);
+        if(zapis){
+          recordsMap.set(zapis.id,zapis);
+          if(tabularWorkers.length===0){
+            const parts=zapis.imePrezime.trim().split(/\s+/);
+            const w={
+              recordId:zapis.id,
+              ime:parts.slice(1).join(" ")||zapis.imePrezime,
+              prezime:parts[0]||"",
+              jmbg:zapis.jmb,
+              adresa:zapis.adresaPrebivalista,
+              opcina:zapis.opcinaPrebivalista,
+              telefon:"",
+              datumRodjenja:zapis.datumRodjenja,
+              spol:zapis.spol,
+              sprema:zapis.strucnaSprema||"",
+              zanimanje:zapis.zanimanje,
+              djevojacko:zapis.djevojackoPrezime,
+              email:zapis.emailOsiguranika
+            };
+            const k=workerKey(w);
+            const prev=workersMap.get(k);
+            workersMap.set(k,prev?mergeWorkerObjects(prev,w):w);
+            addedOrUpdatedWorkers++;
+          }
+        }
+      }
+    }
+
+    workers=[...workersMap.values()];
+    records=[...recordsMap.values()];
+    selectedWorkers.clear();
+    currentWorkerIndex=workers.length?0:-1;
+
+    const prevInfo=!replaceExisting?readStoredJson(STORAGE_FILE_KEY,null):null;
+    const prevNames=prevInfo && prevInfo.naziv ? prevInfo.naziv.split(", ").filter(Boolean) : [];
+    const combinedNames=[...new Set([...prevNames,...names])];
+
+    const fileInfo={
+      naziv:(replaceExisting?names:combinedNames).join(", "),
+      velicina:(totalSize/1024).toFixed(2)+" KB",
+      datum:new Date().toLocaleString("bs-BA"),
+      lokacija:"Sačuvano lokalno u pregledniku (localStorage)"
+    };
+
+    localStorage.setItem(STORAGE_FILE_KEY,JSON.stringify(fileInfo));
+    if(!persistData()) return;
+
+    displayFileInfo(fileInfo);
+    document.getElementById("exportBtn").disabled=workers.length===0;
+    document.getElementById("status").textContent=
+      `Obrađeno zapisa: ${addedOrUpdatedWorkers} | Ukupno radnika u bazi: ${workers.length} | JS3100 zapisa: ${records.length}`;
+    showWorkers();
+    renderWorkerEditor();
+  } catch(err) {
+    alert("Greška pri učitavanju Excel datoteke: "+err.message);
+  }
+}
+
+document.getElementById("excelFile").addEventListener("change",async e=>{
+  await importExcelFiles(e.target.files,true);
+  e.target.value="";
+});
+
+document.getElementById("excelFilesMulti").addEventListener("change",async e=>{
+  await importExcelFiles(e.target.files,false);
+  e.target.value="";
+});
+
+function makeBackup() {
+  const backup={
+    app:"JS3100E",
+    version:1,
+    createdAt:new Date().toISOString(),
+    workers,
+    records,
+    fileInfo:readStoredJson(STORAGE_FILE_KEY,null),
+    selectedVrsta
+  };
+
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`JS3100E_SIGURNOSNA_KOPIJA_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+function readStoredJson(key,fallback) {
+  try {
+    const value=localStorage.getItem(key);
+    return value?JSON.parse(value):fallback;
+  } catch(e) { return fallback; }
+}
+
+async function clearSavedData() {
+  if(!workers.length && !records.length){
+    alert("Nema sačuvanih podataka za brisanje.");
+    return;
+  }
+
+  const makeCopy=confirm(
+    "Prije brisanja preporučujem da napraviš sigurnosnu kopiju.\n\n"+
+    "Pritisni U REDU da preuzmeš JSON kopiju.\n"+
+    "Pritisni OTKAŽI da odustaneš od brisanja."
+  );
+  if(!makeCopy) return;
+
+  makeBackup();
+
+  const confirmed=confirm(
+    "Sigurnosna kopija je poslana na preuzimanje.\n"+
+    "Provjeri da li je datoteka sačuvana.\n\n"+
+    "Da li zaista želiš obrisati podatke iz preglednika?"
+  );
+  if(!confirmed) return;
+
+  localStorage.removeItem(STORAGE_WORKERS_KEY);
+  localStorage.removeItem(STORAGE_ZAPISI_KEY);
+  localStorage.removeItem(STORAGE_FILE_KEY);
+
+  workers=[];
+  records=[];
+  workbook=null;
+  selectedWorkers.clear();
+  currentWorkerIndex=-1;
+
+  document.getElementById("excelFile").value="";
+  document.getElementById("excelFilesMulti").value="";
+  document.getElementById("exportBtn").disabled=true;
+  document.getElementById("status").textContent="Sačuvani podaci su obrisani.";
+  document.getElementById("fileLocation").innerHTML="<b>Podaci o Excel datoteci</b><br>Datoteka još nije učitana.";
+
+  showWorkers();
+  renderWorkerEditor();
+}
+
+document.getElementById("restoreFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+
+  try{
+    const text=await file.text();
+    const backup=JSON.parse(text);
+
+    if(backup.app!=="JS3100E" || !Array.isArray(backup.workers) || !Array.isArray(backup.records)){
+      throw new Error("Datoteka nije ispravna JS3100E sigurnosna kopija.");
+    }
+
+    if(!confirm(
+      `U kopiji se nalazi ${backup.workers.length} radnika i ${backup.records.length} JS3100 zapisa.\n\n`+
+      "Postojeći podaci bit će zamijenjeni. Nastaviti?"
+    )) return;
+
+    workers=backup.workers;
+    records=backup.records;
+    selectedWorkers.clear();
+    currentWorkerIndex=workers.length?0:-1;
+
+    selectedVrsta=backup.selectedVrsta==="odjava"?"odjava":"prijava";
+    setVrsta(selectedVrsta);
+
+    if(backup.fileInfo){
+      localStorage.setItem(STORAGE_FILE_KEY,JSON.stringify(backup.fileInfo));
+      displayFileInfo(backup.fileInfo,true);
+    } else {
+      localStorage.removeItem(STORAGE_FILE_KEY);
+    }
+
+    if(!persistData()) return;
+
+    document.getElementById("status").textContent=
+      `Vraćeni podaci: ${workers.length} radnika i ${records.length} JS3100 zapisa.`;
+    document.getElementById("exportBtn").disabled=workers.length===0;
+    showWorkers();
+    renderWorkerEditor();
+    alert("Podaci iz sigurnosne kopije uspješno su vraćeni.");
+  }catch(err){
+    alert("Greška pri vraćanju kopije: "+err.message);
+  }finally{
+    e.target.value="";
+  }
+});
+
+function deleteWorkersByIndices(indices) {
+  const toDelete=new Set([...indices].filter(i=>Number.isInteger(i) && i>=0 && i<workers.length));
+  if(!toDelete.size) return;
+
+  const removedRecordIds=new Set();
+  for(const i of toDelete){
+    const recId=workers[i]?.recordId;
+    if(recId) removedRecordIds.add(recId);
+  }
+
+  const remainingWorkers=[];
+  const remainingRecordIdsInUse=new Set();
+  for(let i=0;i<workers.length;i++){
+    if(toDelete.has(i)) continue;
+    remainingWorkers.push(workers[i]);
+    if(workers[i].recordId) remainingRecordIdsInUse.add(workers[i].recordId);
+  }
+
+  workers=remainingWorkers;
+  records=records.filter(r=>!removedRecordIds.has(r.id) || remainingRecordIdsInUse.has(r.id));
+
+  selectedWorkers.clear();
+  if(!workers.length) currentWorkerIndex=-1;
+  else if(currentWorkerIndex>=workers.length) currentWorkerIndex=workers.length-1;
+
+  if(!persistData()) return;
+
+  document.getElementById("exportBtn").disabled=workers.length===0;
+  document.getElementById("status").textContent=
+    `Obrisano radnika: ${toDelete.size} | Preostalo radnika: ${workers.length} | JS3100 zapisa: ${records.length}`;
+
+  showWorkers();
+  renderWorkerEditor();
+}
+
+function deleteSelectedWorkers() {
+  if(!selectedWorkers.size){
+    alert("Prvo označi jednog ili više radnika za brisanje.");
+    return;
+  }
+  if(!confirm(`Da li zaista želiš obrisati ${selectedWorkers.size} označenih radnika?`)) return;
+  deleteWorkersByIndices([...selectedWorkers]);
+}
+
+function deleteCurrentWorker() {
+  if(currentWorkerIndex<0 || !workers[currentWorkerIndex]) return;
+  const w=workers[currentWorkerIndex];
+  if(!confirm(`Da li zaista želiš obrisati radnika: ${w.ime||""} ${w.prezime||""}?`)) return;
+  deleteWorkersByIndices([currentWorkerIndex]);
+}
+
+function deleteSingleFromTable(i) {
+  const w=workers[i];
+  if(!w) return;
+  if(!confirm(`Da li zaista želiš obrisati radnika: ${w.ime||""} ${w.prezime||""}?`)) return;
+  deleteWorkersByIndices([i]);
+}
+
+function showWorkers() {
+  const q=document.getElementById("search").value.toLowerCase().trim();
+  const found=workers.map((w,i)=>({w,i})).filter(x=>
+    `${x.w.ime||""} ${x.w.prezime||""} ${x.w.jmbg||""} ${x.w.adresa||""}`.toLowerCase().includes(q)
+  );
+
+  document.getElementById("workerCount").textContent=
+    `Ukupno učitanih radnika: ${workers.length} | Pronađeno: ${found.length}`;
+
+  document.getElementById("workers").innerHTML=found.length
+    ?found.map(x=>`
+      <tr>
+        <td class="checkbox-cell">
+          <input type="checkbox" class="worker-checkbox"
+            ${selectedWorkers.has(x.i)?"checked":""}
+            onchange="toggleWorker(${x.i},this.checked)">
+        </td>
+        <td>${safe(x.w.ime)} ${safe(x.w.prezime)}</td>
+        <td>${safe(x.w.jmbg)}</td>
+        <td>${safe(x.w.adresa)}</td>
+        <td>${safe(x.w.opcina)}</td>
+        <td class="actions">
+          <button type="button" onclick="openForm(${x.i})">OTVORI OBRAZAC</button>
+          <button type="button" class="secondary" onclick="selectWorkerForEditing(${x.i})">UREDI</button>
+          <button type="button" class="danger" onclick="deleteSingleFromTable(${x.i})">OBRIŠI</button>
+        </td>
+        <td><button type="button" class="excel-button" onclick="openExcelForm(${x.i})">EXCEL</button></td>
+      </tr>`).join("")
+    :`<tr><td colspan="7">Nema pronađenih radnika.</td></tr>`;
+
+  updateSelectionCount();
+}
+
+function toggleWorker(i,checked) {
+  if(checked) selectedWorkers.add(i);
+  else selectedWorkers.delete(i);
+  updateSelectionCount();
+}
+
+function selectAll() {
+  workers.forEach((w,i)=>selectedWorkers.add(i));
+  showWorkers();
+}
+
+function clearSelection() {
+  selectedWorkers.clear();
+  showWorkers();
+}
+
+function updateSelectionCount() {
+  document.getElementById("selectionCount").textContent="Označeno radnika: "+selectedWorkers.size;
+  document.getElementById("deleteSelectedBtn").disabled=selectedWorkers.size===0;
+}
+
+function getSelectedWorkers() {
+  return [...selectedWorkers].map(i=>({worker:workers[i],index:i})).filter(x=>x.worker);
+}
+
+function selectWorkerForEditing(i) {
+  currentWorkerIndex=i;
+  renderWorkerEditor();
+  document.getElementById("workerEditor").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function previousWorker() {
+  if(!workers.length) return;
+  saveEditorToMemory(false);
+  currentWorkerIndex=Math.max(0,currentWorkerIndex-1);
+  renderWorkerEditor();
+}
+
+function nextWorker() {
+  if(!workers.length) return;
+  saveEditorToMemory(false);
+  currentWorkerIndex=Math.min(workers.length-1,currentWorkerIndex+1);
+  renderWorkerEditor();
+}
+
+function makeEditorField(kind,key,value,label) {
+  const id=`edit_${kind}_${key}`;
+  const multiline=String(value??"").length>90;
+  return `
+    <div class="editor-field">
+      <label for="${safe(id)}">${safe(label||key)}</label>
+      ${multiline
+        ?`<textarea id="${safe(id)}" data-kind="${kind}" data-key="${safe(key)}" rows="2">${safe(value)}</textarea>`
+        :`<input id="${safe(id)}" data-kind="${kind}" data-key="${safe(key)}" value="${safe(value)}">`}
+    </div>`;
+}
+
+function renderWorkerEditor() {
+  const content=document.getElementById("editorContent");
+  const position=document.getElementById("editorPosition");
+  const prev=document.getElementById("prevWorkerBtn");
+  const next=document.getElementById("nextWorkerBtn");
+  const delBtn=document.getElementById("deleteCurrentBtn");
+
+  if(currentWorkerIndex<0 || !workers[currentWorkerIndex]){
+    content.innerHTML="<p class='small'>Nema izabranog radnika.</p>";
+    position.textContent="Nije izabran radnik";
+    prev.disabled=true;
+    next.disabled=true;
+    delBtn.disabled=true;
+    return;
+  }
+
+  const w=workers[currentWorkerIndex];
+  const record=w.recordId?records.find(r=>r.id===w.recordId):null;
+
+  position.textContent=`Radnik ${currentWorkerIndex+1} od ${workers.length}: ${w.ime||""} ${w.prezime||""}`;
+  prev.disabled=currentWorkerIndex===0;
+  next.disabled=currentWorkerIndex===workers.length-1;
+  delBtn.disabled=false;
+
+  const workerFields=Object.keys(w).filter(k=>k!=="recordId" && k!=="id");
+  const recordFields=record?Object.keys(record).filter(k=>!["id","izvorFajl","list"].includes(k)):[];
+
+  content.innerHTML=`
+    <div class="editor-section">
+      <h3>Podaci radnika</h3>
+      <div class="editor-grid">
+        ${workerFields.map(k=>makeEditorField("worker",k,w[k],WORKER_LABELS[k]||k)).join("")}
+      </div>
+    </div>
+    ${record?`
+      <div class="editor-section">
+        <h3>Dodatni podaci iz JS3100 obrasca</h3>
+        <p class="small">Ova polja pripadaju povezanom JS3100 zapisu.</p>
+        <div class="editor-grid">
+          ${recordFields.map(k=>makeEditorField("record",k,record[k],RECORD_LABELS[k]||k)).join("")}
+        </div>
+      </div>`:""}
+  `;
+  document.getElementById("editorStatus").textContent="";
+}
+
+function saveEditorToMemory(showMessage=true) {
+  if(currentWorkerIndex<0 || !workers[currentWorkerIndex]) return false;
+
+  const w=workers[currentWorkerIndex];
+  const fields=document.querySelectorAll("#editorContent [data-kind][data-key]");
+
+  fields.forEach(input=>{
+    const kind=input.dataset.kind;
+    const key=input.dataset.key;
+    const value=input.value;
+
+    if(kind==="worker") w[key]=value;
+
+    if(kind==="record" && w.recordId){
+      const record=records.find(r=>r.id===w.recordId);
+      if(record) record[key]=value;
     }
   });
 
-  setDate("datumRodjenja",
-    params.get("datumRodjenja") || params.get("datum_rodjenja"));
+  if(w.recordId){
+    const record=records.find(r=>r.id===w.recordId);
+    if(record){
+      record.jmb=w.jmbg||record.jmb;
+      record.imePrezime=[w.prezime,w.ime].filter(Boolean).join(" ");
+      record.djevojackoPrezime=w.djevojacko||record.djevojackoPrezime;
+      record.datumRodjenja=w.datumRodjenja||record.datumRodjenja;
+      record.spol=w.spol||record.spol;
+      record.adresaPrebivalista=w.adresa||record.adresaPrebivalista;
+      record.opcinaPrebivalista=w.opcina||record.opcinaPrebivalista;
+      record.emailOsiguranika=w.email||record.emailOsiguranika;
+      record.strucnaSprema=w.sprema||record.strucnaSprema;
+      record.zanimanje=w.zanimanje||record.zanimanje;
+    }
+  }
 
-  setDate("datumOsiguranja",
-    params.get("datumOsiguranja") || params.get("datum"));
-
-  setDate("datumPotpis", params.get("datumPotpis"));
-
-  setRadio("spol", params.get("spol"));
-  setRadio("strucnaSprema",
-    params.get("strucnaSprema") || params.get("strucna_sprema"));
-  setRadio("trazenaSprema", params.get("trazenaSprema"));
+  const ok=persistData();
+  if(ok && showMessage){
+    document.getElementById("editorStatus").textContent="Izmjene su sačuvane.";
+    showWorkers();
+  }
+  return ok;
 }
 
-createDigitBoxes();
-createDateBoxes();
-fillForm();
-</script>
+function saveWorkerEdits() {
+  if(saveEditorToMemory(true)){
+    renderWorkerEditor();
+    document.getElementById("editorStatus").textContent="Izmjene su uspješno sačuvane.";
+  }
+}
 
+function makeFormParams(w) {
+  const today=new Date().toISOString().slice(0,10);
+  const data={
+    ime:w.ime||"", prezime:w.prezime||"", jmbg:w.jmbg||"",
+    adresa:w.adresa||"", opcina:w.opcina||"", telefon:w.telefon||"",
+    datumRodjenja:w.datumRodjenja||"", spol:w.spol||"",
+    sprema:w.sprema||"", zanimanje:w.zanimanje||"",
+    djevojacko:w.djevojacko||"", emailRadnik:w.email||"",
+    nazivObveznika:SCHOOL_DATA.nazivObveznika,
+    jib:SCHOOL_DATA.jib, adresaObveznika:SCHOOL_DATA.adresaObveznika,
+    telefonObveznika:SCHOOL_DATA.telefonObveznika,
+    emailObveznika:SCHOOL_DATA.emailObveznika,
+    vrsta:selectedVrsta, datumUnosa:today
+  };
+
+  if(w.recordId){
+    const record=records.find(r=>r.id===w.recordId);
+    if(record){
+      Object.entries(record).forEach(([k,v])=>{
+        if(k!=="id") data[k]=v??"";
+      });
+    }
+  }
+
+  const params=new URLSearchParams();
+  Object.entries(data).forEach(([k,v])=>params.set(k,String(v??"")));
+  return params;
+}
+
+function openForm(i) {
+  const w=workers[i];
+  if(!w) return;
+
+  if(w.recordId){
+    window.open("./OBRAZAC_JS3100_IZVJESTAJ.html?id="+encodeURIComponent(w.recordId),"_blank");
+    return;
+  }
+
+  window.open("./OBRAZAC_JS3100_IZVJESTAJ.html?"+makeFormParams(w).toString(),"_blank");
+}
+
+function openExcelForm(i) {
+  let selected;
+  if(typeof i==="number") selected=[{worker:workers[i],index:i}];
+  else selected=getSelectedWorkers();
+
+  if(!selected.length){
+    alert("Prvo označi radnike ili izaberi radnika u tabeli.");
+    return;
+  }
+
+  const today=new Date().toISOString().slice(0,10);
+  const data=selected.map(x=>({...x.worker,vrsta:selectedVrsta,datumUnosa:today}));
+  const params=new URLSearchParams();
+  params.set("workers",JSON.stringify(data));
+  params.set("school",JSON.stringify(SCHOOL_DATA));
+  params.set("vrsta",selectedVrsta);
+  params.set("datumUnosa",today);
+  Object.entries(SCHOOL_DATA).forEach(([k,v])=>params.set(k,String(v??"")));
+
+  window.open("./EXCELOBRAZAC_JS3100_IZVJESTAJ.html?"+params.toString(),"_blank");
+}
+
+function printWorkers(list) {
+  if(!list.length){alert("Nema radnika za štampanje.");return;}
+
+  const urls=list.map(x=>
+    "./OBRAZAC_JS3100_IZVJESTAJ.html?"+makeFormParams(x.worker).toString()
+  );
+
+  if(urls.length===1){
+    const win=window.open(urls[0],"_blank");
+    if(!win) alert("Dozvoli otvaranje iskačućih prozora u pregledniku.");
+    return;
+  }
+
+  alert("Otvorit će se zaseban obrazac za svakog radnika. Dozvoli iskačuće prozore.");
+  urls.forEach(url=>window.open(url,"_blank"));
+}
+
+function printSelected(){printWorkers(getSelectedWorkers());}
+function printAll(){printWorkers(workers.map((worker,index)=>({worker,index})));}
+function pdfSelected(){printSelected();}
+function pdfAll(){printAll();}
+
+function downloadTemplate() {
+  const rows=[
+    ["Ime","Prezime","JMBG","Datum rođenja","Spol","Adresa","Općina","Telefon","Stručna sprema","Zanimanje","Djevojačko prezime","Email"],
+    ["Amina","Primjer","0000000000000","01.01.1990","Ženski","Ulica 1","Lukavac","061/000-000","SSS","Administrativni radnik","",""]
+  ];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"Sheet1");
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.aoa_to_sheet([["Datum unosa","Ime","Prezime","JMBG","Vrsta prijave","Datum prijave"]]),
+    "Sheet2"
+  );
+  XLSX.writeFile(wb,"Excel_predlozak_radnici.xlsx");
+}
+
+function downloadExcel() {
+  if(!workers.length) return;
+
+  const rows=[
+    ["Ime","Prezime","JMBG","Datum rođenja","Spol","Adresa","Općina","Telefon","Stručna sprema","Zanimanje","Djevojačko prezime","Email"],
+    ...workers.map(w=>[
+      w.ime||"", w.prezime||"", w.jmbg||"", w.datumRodjenja||"", w.spol||"",
+      w.adresa||"", w.opcina||"", w.telefon||"", w.sprema||"",
+      w.zanimanje||"", w.djevojacko||"", w.email||""
+    ])
+  ];
+
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"Sheet1");
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.aoa_to_sheet([["Datum unosa","Ime","Prezime","JMBG","Vrsta prijave","Datum prijave"]]),
+    "Sheet2"
+  );
+  XLSX.writeFile(wb,"Evidencija_radnika_JS3100E.xlsx");
+}
+
+window.addEventListener("DOMContentLoaded",function(){
+  try{
+    const savedVrsta=localStorage.getItem(STORAGE_VRSTA_KEY);
+    if(savedVrsta==="odjava" || savedVrsta==="prijava") setVrsta(savedVrsta);
+    else setVrsta(selectedVrsta);
+
+    const savedWorkers=readStoredJson(STORAGE_WORKERS_KEY,[]);
+    if(Array.isArray(savedWorkers)) workers=savedWorkers;
+
+    const savedRecords=readStoredJson(STORAGE_ZAPISI_KEY,[]);
+    if(Array.isArray(savedRecords)) records=savedRecords;
+
+    if(workers.length>0){
+      currentWorkerIndex=0;
+      document.getElementById("exportBtn").disabled=false;
+      document.getElementById("status").textContent=
+        `Automatski učitano iz memorije preglednika: ${workers.length} radnika | ${records.length} JS3100 zapisa.`;
+      showWorkers();
+      renderWorkerEditor();
+    }
+
+    const savedFile=readStoredJson(STORAGE_FILE_KEY,null);
+    if(savedFile) displayFileInfo(savedFile,true);
+  }catch(err){
+    console.warn("Nije moguće prikazati zapamćene podatke.",err);
+  }
+});
+</script>
 </body>
 </html>
