@@ -241,20 +241,30 @@ th{background:#edf2f7}
   <h2>2. Excel baza radnika</h2>
 
   <p class="small">
-    Učitaj Excel datoteku jednom. Podaci radnika se automatski čuvaju u memoriji preglednika (localStorage) na ovom računaru i učitavaju pri svakom sljedećem otvaranju.
+    Učitaj pojedinačni Excel fajl ili više fajlova odjednom. Podaci se automatski čuvaju
+    u memoriji preglednika (localStorage) i učitavaju pri svakom sljedećem otvaranju.
   </p>
 
-  <input type="file" id="excelFile" accept=".xlsx,.xls,.csv">
+  <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" hidden>
+  <input type="file" id="excelFilesMulti" accept=".xlsx,.xls,.csv" multiple hidden>
 
-  <button class="secondary" onclick="downloadTemplate()">
+  <button type="button" class="excel-button" onclick="document.getElementById('excelFile').click()">
+    UBACI POJEDINAČNI EXCEL (.xls / .xlsx)
+  </button>
+
+  <button type="button" class="excel-button" onclick="document.getElementById('excelFilesMulti').click()">
+    + DODAJ VIŠE EXCEL FAJLOVA
+  </button>
+
+  <button type="button" class="secondary" onclick="downloadTemplate()">
     Preuzmi Excel predložak
   </button>
 
-  <button onclick="downloadExcel()" id="exportBtn" disabled>
+  <button type="button" onclick="downloadExcel()" id="exportBtn" disabled>
     Preuzmi Excel evidenciju
   </button>
 
-  <button class="danger" onclick="clearSavedData()">
+  <button type="button" class="danger" onclick="clearSavedData()">
     Obriši sačuvane podatke
   </button>
 
@@ -286,29 +296,29 @@ th{background:#edf2f7}
 
   <div class="selection-actions">
 
-    <button onclick="selectAll()">OZNAČI SVE</button>
+    <button type="button" onclick="selectAll()">OZNAČI SVE</button>
 
-    <button class="secondary" onclick="clearSelection()">
+    <button type="button" class="secondary" onclick="clearSelection()">
       PONIŠTI OZNAKE
     </button>
 
-    <button class="print-button" onclick="printSelected()">
+    <button type="button" class="print-button" onclick="printSelected()">
       ŠTAMPAJ OZNAČENE
     </button>
 
-    <button class="print-button" onclick="printAll()">
+    <button type="button" class="print-button" onclick="printAll()">
       ŠTAMPAJ SVE
     </button>
 
-    <button class="secondary" onclick="pdfSelected()">
+    <button type="button" class="secondary" onclick="pdfSelected()">
       PDF – OZNAČENI
     </button>
 
-    <button class="secondary" onclick="pdfAll()">
+    <button type="button" class="secondary" onclick="pdfAll()">
       PDF – SVI
     </button>
 
-    <button class="excel-button" onclick="openExcelForm()">
+    <button type="button" class="excel-button" onclick="openExcelForm()">
       EXCEL OBRAZAC – OZNAČENI
     </button>
 
@@ -381,13 +391,14 @@ th{background:#edf2f7}
 
 <script>
 
-// KLJUČEVI ZA LOCALSTORAGE
 const STORAGE_WORKERS_KEY = "js3100_radnici_v1";
+const STORAGE_ZAPISI_KEY = "js3100_zapisi_v1";
 const STORAGE_FILE_KEY = "js3100_zadnja_datoteka";
 const STORAGE_VRSTA_KEY = "js3100_vrsta_v1";
 
 let workbook = null;
 let workers = [];
+let records = [];
 let selectedWorkers = new Set();
 
 // GLOBALNI IZBOR POSTUPKA
@@ -402,7 +413,6 @@ const SCHOOL_DATA = {
   emailObveznika: "ems.lukavac@montk.gov.ba"
 };
 
-// IZBOR PRIJAVE ILI ODJAVE
 function setVrsta(value) {
   selectedVrsta = value === "odjava" ? "odjava" : "prijava";
 
@@ -410,9 +420,11 @@ function setVrsta(value) {
   if (radio) radio.checked = true;
 
   const info = document.getElementById("procedureInfo");
-  info.textContent = selectedVrsta === "odjava"
-    ? "Trenutno odabrano: ODJAVA OSIGURANJA"
-    : "Trenutno odabrano: PRIJAVA OSIGURANJA";
+  if (selectedVrsta === "odjava") {
+    info.textContent = "Trenutno odabrano: ODJAVA OSIGURANJA";
+  } else {
+    info.textContent = "Trenutno odabrano: PRIJAVA OSIGURANJA";
+  }
 
   try {
     localStorage.setItem(STORAGE_VRSTA_KEY, selectedVrsta);
@@ -421,7 +433,6 @@ function setVrsta(value) {
   }
 }
 
-// NORMALIZACIJA NAZIVA KOLONA
 function norm(v) {
   return String(v ?? "")
     .toLowerCase()
@@ -429,7 +440,6 @@ function norm(v) {
     .replace(/[\s_\-./]/g, "");
 }
 
-// PRONALAŽENJE PODATKA U EXCELU
 function getValue(row, names) {
   for (const key of Object.keys(row)) {
     if (names.includes(norm(key))) {
@@ -439,27 +449,27 @@ function getValue(row, names) {
   return "";
 }
 
-// DATUM IZ EXCELA
 function excelDate(value) {
   if (value instanceof Date && !isNaN(value)) {
-    return value.toISOString().slice(0,10);
+    return value.toISOString().slice(0, 10);
   }
   if (typeof value === "number" && value > 15000 && value < 90000) {
     const d = XLSX.SSF.parse_date_code(value);
     if (d) {
-      return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`;
+      return `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
     }
   }
   const s = String(value ?? "").trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    return s;
+  }
   const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
   if (m) {
-    return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+    return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   }
   return "";
 }
 
-// SIGURAN PRIKAZ TEKSTA
 function safe(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
@@ -470,86 +480,250 @@ function safe(v) {
   }[c]));
 }
 
-// PRIKAZ PODATAKA O DATOTECI
+function cellVal(ws, r, c) {
+  const cell = ws[XLSX.utils.encode_cell({ r, c })];
+  return cell && cell.v != null ? String(cell.v).trim() : "";
+}
+
+function digitsInRow(ws, r, cStart, cEnd) {
+  let out = "";
+  for (let c = cStart; c <= cEnd; c++) {
+    const v = cellVal(ws, r, c).replace(/\.0$/, "");
+    if (/^\d$/.test(v)) out += v;
+  }
+  return out;
+}
+
+function parseDate8(d) {
+  return d.length >= 8 ? `${d.slice(4, 8)}-${d.slice(2, 4)}-${d.slice(0, 2)}` : "";
+}
+
+// PARSER ZA JS3100 .XLS OBRAZAC U ĆELIJAMA (POPUT ALMA T..xls)
+function izdvojiJs3100Podatke(ws, nazivFajla, nazivLista) {
+  const range = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
+
+  const zapis = {
+    id: `${nazivFajla}::${nazivLista}`,
+    izvorFajl: nazivFajla,
+    list: nazivLista,
+    jib: "",
+    nazivObveznika: "",
+    adresaObveznika: "",
+    gradPostaObveznika: "",
+    telefonObveznika: "",
+    emailObveznika: "",
+    vrstaPrijave: "",
+    jmb: "",
+    imePrezime: "",
+    djevojackoPrezime: "",
+    datumRodjenja: "",
+    spol: "",
+    adresaPrebivalista: "",
+    opcinaPrebivalista: "",
+    emailOsiguranika: "",
+    osnovOsiguranja: "",
+    zanimanje: "",
+    datumPrijave: ""
+  };
+
+  for (let r = range.s.r; r <= range.e.r; r++) {
+    for (let c = range.s.c; c <= Math.min(range.e.c, 45); c++) {
+      const t = cellVal(ws, r, c).toLowerCase();
+      if (!t) continue;
+
+      if (t.includes("1) jib")) zapis.jib = digitsInRow(ws, r + 2, 0, 40).slice(0, 13);
+      if (t.includes("naziv obveznika")) {
+        for (let rr = r + 1; rr <= r + 6; rr++) {
+          const v = cellVal(ws, rr, 0);
+          if (v && !v.toLowerCase().includes("obveznika")) { zapis.nazivObveznika = v; break; }
+        }
+      }
+      if (t.includes("adresa obveznika")) {
+        for (let rr = r + 1; rr <= r + 5; rr++) {
+          const v = cellVal(ws, rr, 0);
+          if (v && !v.toLowerCase().includes("obveznika")) { zapis.adresaObveznika = v; break; }
+        }
+        zapis.telefonObveznika = cellVal(ws, r + 3, 46) || cellVal(ws, r + 2, 46);
+      }
+      if (t.includes("grad i poštanski")) {
+        zapis.gradPostaObveznika = cellVal(ws, r + 3, 0) || cellVal(ws, r + 2, 0);
+        zapis.emailObveznika = cellVal(ws, r + 3, 46) || cellVal(ws, r + 2, 46);
+      }
+
+      if (t.includes("jmb ili lični")) zapis.jmb = digitsInRow(ws, r + 1, 30, 105).slice(0, 13);
+      if (t.includes("prezime i ime osiguranika")) zapis.imePrezime = cellVal(ws, r, 35) || cellVal(ws, r + 1, 35);
+      if (t.includes("djevojačko prezime")) zapis.djevojackoPrezime = cellVal(ws, r, 35) || cellVal(ws, r + 1, 35);
+      if (t.includes("datum rođenja")) zapis.datumRodjenja = parseDate8(digitsInRow(ws, r + 1, 35, 80));
+      if (t === "spol") {
+        const z = cellVal(ws, r + 1, 60).toLowerCase();
+        const m = cellVal(ws, r + 1, 111).toLowerCase();
+        if (z === "x") zapis.spol = "Ženski";
+        else if (m === "x") zapis.spol = "Muški";
+      }
+      if (t.includes("adresa prebivališta")) zapis.adresaPrebivalista = cellVal(ws, r, 35) || cellVal(ws, r + 1, 35);
+      if (t.includes("općina prebivališta")) {
+        for (let cc = 35; cc <= 100; cc++) {
+          const v = cellVal(ws, r, cc);
+          if (v && !v.toLowerCase().includes("općina")) { zapis.opcinaPrebivalista = v; break; }
+        }
+      }
+      if (t.includes("e-mail adresa")) zapis.emailOsiguranika = cellVal(ws, r, 35) || cellVal(ws, r + 1, 35);
+
+      if (t.includes("osnova osiguranja")) zapis.osnovOsiguranja = cellVal(ws, r, 37) || cellVal(ws, r + 1, 37);
+      if (t === "zanimanje") zapis.zanimanje = cellVal(ws, r, 37) || cellVal(ws, r + 1, 37);
+      if (t.includes("datum prijave")) zapis.datumPrijave = parseDate8(digitsInRow(ws, r + 1, 35, 80));
+    }
+
+    if (r <= 15) {
+      const marker = (cellVal(ws, r, 84) || cellVal(ws, r, 85)).toLowerCase();
+      const naziv = cellVal(ws, r, 90);
+      if (marker === "x" && naziv) zapis.vrstaPrijave = naziv;
+    }
+  }
+
+  if (!zapis.imePrezime && !zapis.jmb) return null;
+  return zapis;
+}
+
 function displayFileInfo(info, restored = false) {
   document.getElementById("fileLocation").innerHTML = `
-    <b>${restored ? "Učitano iz memorije računara (localStorage):" : "Uspješno učitana i sačuvana Excel datoteka:"}</b><br>
+    <b>${restored
+      ? "Posljednja učitana Excel datoteka (localStorage):"
+      : "Uspješno učitana Excel datoteka:"}
+    </b><br>
     Naziv datoteke: <b>${safe(info.naziv)}</b><br>
     Veličina: ${safe(info.velicina)}<br>
     Datum učitavanja: ${safe(info.datum)}<br>
     Lokacija: ${safe(info.lokacija)}<br>
     ${restored
-      ? "<b>Podaci su spremni – ne morate ponovo birati Excel datoteku.</b>"
-      : "<b>Datoteka je učitana i automatski sačuvana u pregledniku.</b>"}
+      ? "<span class='small'>Zapamćeni podaci o datoteci. Za dopunu novim fajlom klikni dugme za uvoz.</span>"
+      : "<b>Datoteka je uspješno učitana i sačuvana.</b>"}
   `;
 }
 
-// UČITAVANJE EXCEL DATOTEKE I SNIMANJE U LOCALSTORAGE
-document.getElementById("excelFile").addEventListener("change", async e => {
-  const file = e.target.files[0];
-  if (!file) return;
+async function importExcelFiles(fileList, replaceExisting = false) {
+  const files = [...fileList];
+  if (!files.length) return;
 
   try {
-    const data = await file.arrayBuffer();
-    workbook = XLSX.read(data, { type: "array", cellDates: true });
+    let currentWorkers = replaceExisting ? [] : [...workers];
+    const recordsMap = new Map((replaceExisting ? [] : records).map(x => [x.id, x]));
+    let totalSize = 0;
+    const names = [];
 
-    const sheet = workbook.Sheets["Sheet1"] || workbook.Sheets[workbook.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+    for (const file of files) {
+      names.push(file.name);
+      totalSize += file.size;
 
-    workers = rows.map(r => ({
-      ime: String(getValue(r, ["ime", "firstname"])).trim(),
-      prezime: String(getValue(r, ["prezime", "lastname"])).trim(),
-      jmbg: String(getValue(r, ["jmbg", "jbg", "jedinstvenimaticnibroj"])).trim(),
-      adresa: String(getValue(r, ["adresa", "ulica", "adresaprebivalista"])).trim(),
-      opcina: String(getValue(r, ["opcina", "opstina", "opcinaprebivalista"])).trim(),
-      telefon: String(getValue(r, ["telefon", "mobitel"])).trim(),
-      datumRodjenja: excelDate(getValue(r, ["datumrodjenja", "datumrodenja", "rodjen"])),
-      spol: String(getValue(r, ["spol", "pol"])).trim(),
-      sprema: String(getValue(r, ["strucnasprema", "sprema", "stepenstrucnespreme"])).trim(),
-      zanimanje: String(getValue(r, ["zanimanje", "radnomjesto", "nazivradnogmjesta"])).trim(),
-      djevojacko: String(getValue(r, ["djevojackoprezime"])).trim(),
-      email: String(getValue(r, ["email", "emailadresa"])).trim()
-    })).filter(w => w.ime || w.prezime || w.jmbg);
+      const data = await file.arrayBuffer();
+      const wb = XLSX.read(data, { type: "array", cellDates: true });
+      workbook = wb;
 
+      const sheet = wb.Sheets["Sheet1"] || wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+      const tabularWorkers = rows.map(r => ({
+        ime: String(getValue(r, ["ime", "firstname"])).trim(),
+        prezime: String(getValue(r, ["prezime", "lastname"])).trim(),
+        jmbg: String(getValue(r, ["jmbg", "jbg", "jedinstvenimaticnibroj"])).trim(),
+        adresa: String(getValue(r, ["adresa", "ulica", "adresaprebivalista"])).trim(),
+        opcina: String(getValue(r, ["opcina", "opstina", "opcinaprebivalista"])).trim(),
+        telefon: String(getValue(r, ["telefon", "mobitel"])).trim(),
+        datumRodjenja: excelDate(getValue(r, ["datumrodjenja", "datumrodenja", "rodjen"])),
+        spol: String(getValue(r, ["spol", "pol"])).trim(),
+        sprema: String(getValue(r, ["strucnasprema", "sprema", "stepenstrucnespreme"])).trim(),
+        zanimanje: String(getValue(r, ["zanimanje", "radnomjesto", "nazivradnogmjesta"])).trim(),
+        djevojacko: String(getValue(r, ["djevojackoprezime"])).trim(),
+        email: String(getValue(r, ["email", "emailadresa"])).trim()
+      })).filter(w => w.ime || w.prezime || w.jmbg);
+
+      if (tabularWorkers.length > 0) {
+        currentWorkers = currentWorkers.concat(tabularWorkers);
+      }
+
+      // Dodatno parsiranje JS3100 listova (npr. ALMA T..xls)
+      for (const sheetName of wb.SheetNames) {
+        if (/^sheet[23]$/i.test(sheetName)) continue;
+        const zapis = izdvojiJs3100Podatke(wb.Sheets[sheetName], file.name, sheetName);
+        if (zapis) {
+          recordsMap.set(zapis.id, zapis);
+          if (tabularWorkers.length === 0) {
+            const parts = zapis.imePrezime.split(/\s+/);
+            currentWorkers.push({
+              recordId: zapis.id,
+              ime: parts.slice(1).join(" ") || zapis.imePrezime,
+              prezime: parts[0] || "",
+              jmbg: zapis.jmb,
+              adresa: zapis.adresaPrebivalista,
+              opcina: zapis.opcinaPrebivalista,
+              telefon: zapis.telefonObveznika,
+              datumRodjenja: zapis.datumRodjenja,
+              spol: zapis.spol,
+              sprema: "",
+              zanimanje: zapis.zanimanje,
+              djevojacko: zapis.djevojackoPrezime,
+              email: zapis.emailOsiguranika
+            });
+          }
+        }
+      }
+    }
+
+    workers = currentWorkers;
+    records = [...recordsMap.values()];
     selectedWorkers.clear();
 
     const fileInfo = {
-      naziv: file.name,
-      velicina: (file.size / 1024).toFixed(2) + " KB",
+      naziv: names.join(", "),
+      velicina: (totalSize / 1024).toFixed(2) + " KB",
       datum: new Date().toLocaleString("bs-BA"),
       lokacija: "Sačuvano lokalno u pregledniku (localStorage)"
     };
 
     try {
       localStorage.setItem(STORAGE_WORKERS_KEY, JSON.stringify(workers));
+      localStorage.setItem(STORAGE_ZAPISI_KEY, JSON.stringify(records));
       localStorage.setItem(STORAGE_FILE_KEY, JSON.stringify(fileInfo));
     } catch (storageError) {
-      console.warn("Podaci nisu mogli biti sačuvani u localStorage.", storageError);
+      console.warn("Podaci nisu zapamćeni u localStorage.", storageError);
     }
 
     displayFileInfo(fileInfo, false);
     document.getElementById("exportBtn").disabled = workers.length === 0;
-    document.getElementById("status").textContent = "Učitano i sačuvano radnika: " + workers.length;
+    document.getElementById("status").textContent =
+      `Učitano radnika: ${workers.length} | JS3100 zapisa u bazi: ${records.length}`;
 
     showWorkers();
   } catch (err) {
     alert("Greška pri učitavanju Excel datoteke: " + err.message);
   }
+}
+
+document.getElementById("excelFile").addEventListener("change", async e => {
+  await importExcelFiles(e.target.files, true);
+  e.target.value = "";
 });
 
-// BRISANJE SAČUVANIH PODATAKA
+document.getElementById("excelFilesMulti").addEventListener("change", async e => {
+  await importExcelFiles(e.target.files, false);
+  e.target.value = "";
+});
+
 function clearSavedData() {
-  if (!confirm("Da li ste sigurni da želite obrisati sve sačuvane radnike iz memorije preglednika?")) {
+  if (!confirm("Da li ste sigurni da želite obrisati sve sačuvane podatke iz memorije preglednika?")) {
     return;
   }
 
   localStorage.removeItem(STORAGE_WORKERS_KEY);
+  localStorage.removeItem(STORAGE_ZAPISI_KEY);
   localStorage.removeItem(STORAGE_FILE_KEY);
   workers = [];
+  records = [];
   workbook = null;
   selectedWorkers.clear();
 
   document.getElementById("excelFile").value = "";
+  document.getElementById("excelFilesMulti").value = "";
   document.getElementById("exportBtn").disabled = true;
   document.getElementById("status").textContent = "Sačuvani podaci su obrisani. Učitaj Excel datoteku.";
   document.getElementById("fileLocation").innerHTML = "<b>Podaci o Excel datoteci</b><br>Datoteka još nije učitana.";
@@ -557,12 +731,18 @@ function clearSavedData() {
   showWorkers();
 }
 
-// PRETRAGA I PRIKAZ RADNIKA
 function showWorkers() {
   const q = document.getElementById("search").value.toLowerCase().trim();
   const found = workers
     .map((w, i) => ({ w, i }))
-    .filter(x => (x.w.ime + " " + x.w.prezime + " " + x.w.jmbg + " " + x.w.adresa).toLowerCase().includes(q));
+    .filter(x =>
+      (
+        x.w.ime + " " +
+        x.w.prezime + " " +
+        x.w.jmbg + " " +
+        x.w.adresa
+      ).toLowerCase().includes(q)
+    );
 
   document.getElementById("workerCount").textContent =
     "Ukupno učitanih radnika: " + workers.length + " | Pronađeno: " + found.length;
@@ -571,17 +751,22 @@ function showWorkers() {
     ? found.map(x => `
       <tr>
         <td class="checkbox-cell">
-          <input type="checkbox" class="worker-checkbox" ${selectedWorkers.has(x.i) ? "checked" : ""} onchange="toggleWorker(${x.i}, this.checked)">
+          <input
+            type="checkbox"
+            class="worker-checkbox"
+            ${selectedWorkers.has(x.i) ? "checked" : ""}
+            onchange="toggleWorker(${x.i}, this.checked)"
+          >
         </td>
         <td>${safe(x.w.ime)} ${safe(x.w.prezime)}</td>
         <td>${safe(x.w.jmbg)}</td>
         <td>${safe(x.w.adresa)}</td>
         <td>${safe(x.w.opcina)}</td>
         <td class="actions">
-          <button onclick="openForm(${x.i})">OTVORI OBRAZAC</button>
+          <button type="button" onclick="openForm(${x.i})">OTVORI OBRAZAC</button>
         </td>
         <td>
-          <button class="excel-button" onclick="openExcelForm(${x.i})">EXCEL</button>
+          <button type="button" class="excel-button" onclick="openExcelForm(${x.i})">EXCEL</button>
         </td>
       </tr>
     `).join("")
@@ -607,16 +792,19 @@ function clearSelection() {
 }
 
 function updateSelectionCount() {
-  document.getElementById("selectionCount").textContent = "Označeno radnika: " + selectedWorkers.size;
+  document.getElementById("selectionCount").textContent =
+    "Označeno radnika: " + selectedWorkers.size;
 }
 
 function getSelectedWorkers() {
-  return [...selectedWorkers].map(i => ({ worker: workers[i], index: i })).filter(x => x.worker);
+  return [...selectedWorkers]
+    .map(i => ({ worker: workers[i], index: i }))
+    .filter(x => x.worker);
 }
 
-// PRIPREMA SVIH PODATAKA ZA OBRAZAC
 function makeFormParams(w) {
   const today = new Date().toISOString().slice(0, 10);
+
   const data = {
     ime: w.ime || "",
     prezime: w.prezime || "",
@@ -647,25 +835,45 @@ function makeFormParams(w) {
 function openForm(i) {
   const w = workers[i];
   if (!w) return;
-  window.open("./OBRAZAC_JS3100_IZVJESTAJ.html?" + makeFormParams(w).toString(), "_blank");
+
+  if (w.recordId) {
+    window.open("./OBRAZAC_JS3100_IZVJESTAJ.html?id=" + encodeURIComponent(w.recordId), "_blank");
+    return;
+  }
+
+  const params = makeFormParams(w);
+  window.open("./OBRAZAC_JS3100_IZVJESTAJ.html?" + params.toString(), "_blank");
 }
 
 function openExcelForm(i) {
-  let selected = typeof i === "number" ? [{ worker: workers[i], index: i }] : getSelectedWorkers();
+  let selected;
+  if (typeof i === "number") {
+    selected = [{ worker: workers[i], index: i }];
+  } else {
+    selected = getSelectedWorkers();
+  }
+
   if (!selected.length) {
     alert("Prvo označi radnike ili izaberi radnika u tabeli.");
     return;
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const data = selected.map(x => ({ ...x.worker, vrsta: selectedVrsta, datumUnosa: today }));
+  const data = selected.map(x => ({
+    ...x.worker,
+    vrsta: selectedVrsta,
+    datumUnosa: today
+  }));
 
   const params = new URLSearchParams();
   params.set("workers", JSON.stringify(data));
   params.set("school", JSON.stringify(SCHOOL_DATA));
   params.set("vrsta", selectedVrsta);
   params.set("datumUnosa", today);
-  Object.entries(SCHOOL_DATA).forEach(([k, v]) => params.set(k, String(v ?? "")));
+
+  Object.entries(SCHOOL_DATA).forEach(([k, v]) => {
+    params.set(k, String(v ?? ""));
+  });
 
   window.open("./EXCELOBRAZAC_JS3100_IZVJESTAJ.html?" + params.toString(), "_blank");
 }
@@ -675,51 +883,94 @@ function printWorkers(list) {
     alert("Nema radnika za štampanje.");
     return;
   }
-  const windows = list.map(x => "./OBRAZAC_JS3100_IZVJESTAJ.html?" + makeFormParams(x.worker).toString());
+
+  const windows = list.map(x =>
+    "./OBRAZAC_JS3100_IZVJESTAJ.html?" + makeFormParams(x.worker).toString()
+  );
+
   if (list.length === 1) {
     const win = window.open(windows[0], "_blank");
-    if (!win) alert("Dozvoli otvaranje iskačućih prozora u pregledniku.");
+    if (!win) {
+      alert("Dozvoli otvaranje iskačućih prozora u pregledniku.");
+    }
     return;
   }
-  alert("Za štampanje više radnika otvoriće se zaseban obrazac za svakog radnika. Dozvoli iskačuće prozore.");
+
+  alert(
+    "Za štampanje više radnika otvoriće se zaseban obrazac za svakog radnika. " +
+    "Preglednik može blokirati više iskačućih prozora; dozvoli ih za ovu stranicu."
+  );
+
   windows.forEach(url => window.open(url, "_blank"));
 }
 
-function printSelected() { printWorkers(getSelectedWorkers()); }
-function printAll() { printWorkers(workers.map((worker, index) => ({ worker, index }))); }
-function pdfSelected() { printSelected(); }
-function pdfAll() { printAll(); }
+function printSelected() {
+  printWorkers(getSelectedWorkers());
+}
+
+function printAll() {
+  printWorkers(workers.map((worker, index) => ({ worker, index })));
+}
+
+function pdfSelected() {
+  printSelected();
+}
+
+function pdfAll() {
+  printAll();
+}
 
 function downloadTemplate() {
   const rows = [
-    ["Ime", "Prezime", "JMBG", "Datum rođenja", "Spol", "Adresa", "Općina", "Telefon", "Stručna sprema", "Zanimanje", "Djevojačko prezime", "Email"],
-    ["Amina", "Primjer", "0000000000000", "01.01.1990", "Ženski", "Ulica 1", "Lukavac", "061/000-000", "SSS", "Administrativni radnik", "", ""]
+    [
+      "Ime", "Prezime", "JMBG", "Datum rođenja", "Spol",
+      "Adresa", "Općina", "Telefon", "Stručna sprema",
+      "Zanimanje", "Djevojačko prezime", "Email"
+    ],
+    [
+      "Amina", "Primjer", "0000000000000", "01.01.1990", "Ženski",
+      "Ulica 1", "Lukavac", "061/000-000", "SSS",
+      "Administrativni radnik", "", ""
+    ]
   ];
+
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Sheet1");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Datum unosa", "Ime", "Prezime", "JMBG", "Vrsta prijave", "Datum prijave"]]), "Sheet2");
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.aoa_to_sheet([["Datum unosa", "Ime", "Prezime", "JMBG", "Vrsta prijave", "Datum prijave"]]),
+    "Sheet2"
+  );
   XLSX.writeFile(wb, "Excel_predlozak_radnici.xlsx");
 }
 
-// PREUZIMANJE EXCEL EVIDENCIJE (radi i kad su podaci vraćeni iz localStorage!)
 function downloadExcel() {
   if (!workers.length) return;
 
   const rows = [
-    ["Ime", "Prezime", "JMBG", "Datum rođenja", "Spol", "Adresa", "Općina", "Telefon", "Stručna sprema", "Zanimanje", "Djevojačko prezime", "Email"],
+    [
+      "Ime", "Prezime", "JMBG", "Datum rođenja", "Spol",
+      "Adresa", "Općina", "Telefon", "Stručna sprema",
+      "Zanimanje", "Djevojačko prezime", "Email"
+    ],
     ...workers.map(w => [
-      w.ime, w.prezime, w.jmbg, w.datumRodjenja, w.spol, w.adresa, w.opcina, w.telefon, w.sprema, w.zanimanje, w.djevojacko, w.email
+      w.ime, w.prezime, w.jmbg, w.datumRodjenja, w.spol,
+      w.adresa, w.opcina, w.telefon, w.sprema,
+      w.zanimanje, w.djevojacko, w.email
     ])
   ];
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Sheet1");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Datum unosa", "Ime", "Prezime", "JMBG", "Vrsta prijave", "Datum prijave"]]), "Sheet2");
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.aoa_to_sheet([["Datum unosa", "Ime", "Prezime", "JMBG", "Vrsta prijave", "Datum prijave"]]),
+    "Sheet2"
+  );
   XLSX.writeFile(wb, "Evidencija_radnika_JS3100E.xlsx");
 }
 
-// AUTOMATSKO VRAĆANJE PODATAKA IZ LOCALSTORAGE PRI OTVARANJU STRANICE
-window.addEventListener("DOMContentLoaded", function() {
+window.addEventListener("DOMContentLoaded", function () {
   try {
     const savedVrsta = localStorage.getItem(STORAGE_VRSTA_KEY);
     if (savedVrsta === "odjava" || savedVrsta === "prijava") {
@@ -731,11 +982,18 @@ window.addEventListener("DOMContentLoaded", function() {
     const savedWorkers = localStorage.getItem(STORAGE_WORKERS_KEY);
     if (savedWorkers) {
       workers = JSON.parse(savedWorkers) || [];
-      if (workers.length > 0) {
-        document.getElementById("exportBtn").disabled = false;
-        document.getElementById("status").textContent = "Automatski učitano iz memorije računara: " + workers.length + " radnika.";
-        showWorkers();
-      }
+    }
+
+    const savedRecords = localStorage.getItem(STORAGE_ZAPISI_KEY);
+    if (savedRecords) {
+      records = JSON.parse(savedRecords) || [];
+    }
+
+    if (workers.length > 0) {
+      document.getElementById("exportBtn").disabled = false;
+      document.getElementById("status").textContent =
+        `Automatski učitano iz memorije računara: ${workers.length} radnika (${records.length} JS3100 zapisa).`;
+      showWorkers();
     }
 
     const savedFile = localStorage.getItem(STORAGE_FILE_KEY);
