@@ -380,6 +380,15 @@ let selectedWorkers = new Set();
 // GLOBALNI IZBOR POSTUPKA
 let selectedVrsta = "prijava";
 
+// PODACI ŠKOLE (OBVEZNIKA UPLATE) – automatski se šalju u sve obrasce
+const SCHOOL_DATA = {
+  nazivObveznika: "JU Mješovita srednja elektro-mašinska škola Lukavac",
+  jib: "4209142890004",
+  adresaObveznika: "Školska 5, 75300 Lukavac",
+  telefonObveznika: "035/553-377",
+  emailObveznika: "ems.lukavac@montk.gov.ba"
+};
+
 // IZBOR PRIJAVE ILI ODJAVE
 function setVrsta(value) {
 
@@ -535,15 +544,15 @@ document.getElementById("excelFile")
 
     workers = rows.map(r => ({
 
-      ime: getValue(r, [
+      ime: String(getValue(r, [
         "ime",
         "firstname"
-      ]),
+      ])).trim(),
 
-      prezime: getValue(r, [
+      prezime: String(getValue(r, [
         "prezime",
         "lastname"
-      ]),
+      ])).trim(),
 
       jmbg: String(getValue(r, [
         "jmbg",
@@ -551,22 +560,22 @@ document.getElementById("excelFile")
         "jedinstvenimaticnibroj"
       ])).trim(),
 
-      adresa: getValue(r, [
+      adresa: String(getValue(r, [
         "adresa",
         "ulica",
         "adresaprebivalista"
-      ]),
+      ])).trim(),
 
-      opcina: getValue(r, [
+      opcina: String(getValue(r, [
         "opcina",
         "opstina",
         "opcinaprebivalista"
-      ]),
+      ])).trim(),
 
-      telefon: getValue(r, [
+      telefon: String(getValue(r, [
         "telefon",
         "mobitel"
-      ]),
+      ])).trim(),
 
       datumRodjenja: excelDate(getValue(r, [
         "datumrodjenja",
@@ -574,31 +583,31 @@ document.getElementById("excelFile")
         "rodjen"
       ])),
 
-      spol: getValue(r, [
+      spol: String(getValue(r, [
         "spol",
         "pol"
-      ]),
+      ])).trim(),
 
-      sprema: getValue(r, [
+      sprema: String(getValue(r, [
         "strucnasprema",
         "sprema",
         "stepenstrucnespreme"
-      ]),
+      ])).trim(),
 
-      zanimanje: getValue(r, [
+      zanimanje: String(getValue(r, [
         "zanimanje",
         "radnomjesto",
         "nazivradnogmjesta"
-      ]),
+      ])).trim(),
 
-      djevojacko: getValue(r, [
+      djevojacko: String(getValue(r, [
         "djevojackoprezime"
-      ]),
+      ])).trim(),
 
-      email: getValue(r, [
+      email: String(getValue(r, [
         "email",
         "emailadresa"
-      ])
+      ])).trim()
 
     })).filter(w =>
       w.ime || w.prezime || w.jmbg
@@ -812,26 +821,37 @@ function getSelectedWorkers() {
 
 }
 
-// PRIPREMA PODATAKA ZA OBRAZAC
+// PRIPREMA SVIH PODATAKA ZA OBRAZAC (RADNIK + ŠKOLA + POSTUPAK)
 function makeFormParams(w) {
+
+  const today = new Date().toISOString().slice(0, 10);
 
   const data = {
 
-    ime: w.ime,
-    prezime: w.prezime,
-    jmbg: w.jmbg,
-    adresa: w.adresa,
-    opcina: w.opcina,
-    telefon: w.telefon,
-    datumRodjenja: w.datumRodjenja,
-    spol: w.spol,
-    sprema: w.sprema,
-    zanimanje: w.zanimanje,
-    djevojacko: w.djevojacko,
-    emailRadnik: w.email,
+    // Podaci radnika
+    ime: w.ime || "",
+    prezime: w.prezime || "",
+    jmbg: w.jmbg || "",
+    adresa: w.adresa || "",
+    opcina: w.opcina || "",
+    telefon: w.telefon || "",
+    datumRodjenja: w.datumRodjenja || "",
+    spol: w.spol || "",
+    sprema: w.sprema || "",
+    zanimanje: w.zanimanje || "",
+    djevojacko: w.djevojacko || "",
+    emailRadnik: w.email || "",
 
-    // GLOBALNI IZBOR POSTUPKA
-    vrsta: selectedVrsta
+    // Podaci škole (obveznika uplate)
+    nazivObveznika: SCHOOL_DATA.nazivObveznika,
+    jib: SCHOOL_DATA.jib,
+    adresaObveznika: SCHOOL_DATA.adresaObveznika,
+    telefonObveznika: SCHOOL_DATA.telefonObveznika,
+    emailObveznika: SCHOOL_DATA.emailObveznika,
+
+    // Globalni izbor postupka i datum unosa
+    vrsta: selectedVrsta,
+    datumUnosa: today
 
   };
 
@@ -885,14 +905,25 @@ function openExcelForm(i) {
     return;
   }
 
-  const data = selected.map(x => x.worker);
+  const today = new Date().toISOString().slice(0, 10);
+
+  const data = selected.map(x => ({
+    ...x.worker,
+    vrsta: selectedVrsta,
+    datumUnosa: today
+  }));
 
   const params = new URLSearchParams();
 
   params.set("workers", JSON.stringify(data));
-
-  // PRENOS GLOBALNOG IZBORA U EXCEL OBRAZAC
+  params.set("school", JSON.stringify(SCHOOL_DATA));
   params.set("vrsta", selectedVrsta);
+  params.set("datumUnosa", today);
+
+  // Dodajemo i pojedinačne parametre škole za slučaj da ih obrazac čita direktno
+  Object.entries(SCHOOL_DATA).forEach(([k, v]) => {
+    params.set(k, String(v ?? ""));
+  });
 
   window.open(
     "./EXCELOBRAZAC_JS3100_IZVJESTAJ.html?" + params.toString(),
