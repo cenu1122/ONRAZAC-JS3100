@@ -1,39 +1,46 @@
-
 <!DOCTYPE html>
 <html lang="bs">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JS3100E – Evidencija radnika</title>
+
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
+
 body{
   font-family:Arial,sans-serif;
   background:#edf1f5;
   color:#17212b;
-  margin:0
+  margin:0;
 }
+
 header{
   background:#173b63;
   color:white;
-  padding:18px 22px
+  padding:18px 22px;
 }
+
 header h1{margin:0;font-size:22px}
+
 main{
   max-width:1250px;
   margin:22px auto;
-  padding:0 14px
+  padding:0 14px;
 }
+
 .panel{
   background:white;
   padding:17px;
   border-radius:8px;
   margin-bottom:15px;
-  box-shadow:0 2px 7px #0000000d
+  box-shadow:0 2px 7px #0000000d;
 }
+
 h2{font-size:17px;margin:0 0 12px}
+
 button{
   background:#205d91;
   color:white;
@@ -41,32 +48,44 @@ button{
   border-radius:5px;
   padding:10px 14px;
   margin:4px;
-  cursor:pointer
+  cursor:pointer;
 }
+
 button:hover{filter:brightness(.92)}
+
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
 .secondary{
   background:#e5ebf1;
-  color:#173b63
+  color:#173b63;
 }
-.deregister{background:#a33131}
+
 .excel-button{background:#287447}
 .print-button{background:#67469a}
+
 input{
   padding:10px;
   border:1px solid #aab5c0;
   border-radius:4px;
-  font-size:14px
+  font-size:14px;
 }
+
 #search{width:100%;margin:8px 0}
+
 .small{font-size:12px;color:#687787}
+
 .status{
   background:#eaf3fc;
   padding:12px;
   border-radius:5px;
   margin-top:10px;
   font-size:13px;
-  line-height:1.7
+  line-height:1.7;
 }
+
 .file-status{
   background:#edf7ef;
   border-left:4px solid #32834b;
@@ -75,36 +94,86 @@ input{
   margin-top:12px;
   font-size:13px;
   line-height:1.8;
-  overflow-wrap:anywhere
+  overflow-wrap:anywhere;
 }
+
 .tablewrap{overflow-x:auto}
+
 table{
   width:100%;
   border-collapse:collapse;
-  font-size:13px
+  font-size:13px;
 }
+
 th,td{
   padding:9px;
   border-bottom:1px solid #ddd;
   text-align:left;
-  vertical-align:middle
+  vertical-align:middle;
 }
+
 th{background:#edf2f7}
+
 .actions{white-space:nowrap}
+
 .school-data{
   background:#f5f8fb;
   padding:12px;
-  border-radius:5px
+  border-radius:5px;
 }
+
 .selection-actions{
   display:flex;
   flex-wrap:wrap;
   gap:5px;
   align-items:center;
-  margin:12px 0
+  margin:12px 0;
 }
-.checkbox-cell{text-align:center;width:45px}
-.worker-checkbox{width:17px;height:17px;cursor:pointer}
+
+.checkbox-cell{
+  text-align:center;
+  width:55px;
+}
+
+.worker-checkbox{
+  width:17px;
+  height:17px;
+  cursor:pointer;
+}
+
+.procedure-choice{
+  display:flex;
+  flex-wrap:wrap;
+  gap:18px;
+  align-items:center;
+  background:#f0f5fa;
+  border:1px solid #cbd8e5;
+  border-radius:6px;
+  padding:14px;
+  margin:12px 0;
+}
+
+.procedure-choice label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.procedure-choice input{
+  width:18px;
+  height:18px;
+  cursor:pointer;
+}
+
+.procedure-info{
+  font-size:13px;
+  color:#173b63;
+  margin-top:8px;
+  font-weight:bold;
+}
+
 @media(max-width:650px){
   table{min-width:850px}
 }
@@ -114,124 +183,189 @@ th{background:#edf2f7}
 <body>
 
 <header>
-<h1>JS3100E – Evidencija radnika</h1>
-<p>Učitavanje Excel baze i priprema prijave ili odjave osiguranja</p>
+  <h1>JS3100E – Evidencija radnika</h1>
+  <p>Učitavanje Excel baze i priprema prijave ili odjave osiguranja</p>
 </header>
 
 <main>
 
-<!-- 1. EXCEL BAZA -->
+<!-- 1. IZBOR POSTUPKA -->
 <section class="panel">
 
-<h2>1. Excel baza radnika</h2>
+  <h2>1. Izbor postupka osiguranja</h2>
 
-<p class="small">
-Učitaj Excel datoteku. Radnici se čitaju iz lista Sheet1,
-odnosno iz prvog lista ako Sheet1 ne postoji.
-</p>
+  <p class="small">
+    Izaberi postupak koji će se primijeniti na sve radnike koje označiš
+    i na obrasce koje budeš otvarao.
+  </p>
 
-<input type="file" id="excelFile" accept=".xlsx,.xls">
+  <div class="procedure-choice">
 
-<button class="secondary" onclick="downloadTemplate()">
-Preuzmi Excel predložak
-</button>
+    <label>
+      <input
+        type="radio"
+        name="vrstaPostupka"
+        value="prijava"
+        checked
+        onchange="setVrsta(this.value)"
+      >
+      PRIJAVA OSIGURANJA
+    </label>
 
-<button onclick="downloadExcel()" id="exportBtn" disabled>
-Preuzmi Excel evidenciju
-</button>
+    <label>
+      <input
+        type="radio"
+        name="vrstaPostupka"
+        value="odjava"
+        onchange="setVrsta(this.value)"
+      >
+      ODJAVA OSIGURANJA
+    </label>
 
-<div class="status" id="status">
-Prvo učitaj Excel datoteku.
-</div>
+  </div>
 
-<div class="file-status" id="fileLocation">
-<b>Podaci o Excel datoteci</b><br>
-Datoteka još nije učitana.
-</div>
+  <div class="procedure-info" id="procedureInfo">
+    Trenutno odabrano: PRIJAVA OSIGURANJA
+  </div>
 
 </section>
 
-<!-- 2. RADNICI -->
+<!-- 2. EXCEL BAZA -->
 <section class="panel">
 
-<h2>2. Pretraga i odabir radnika</h2>
+  <h2>2. Excel baza radnika</h2>
 
-<input
-  id="search"
-  placeholder="Unesi ime, prezime ili JMBG..."
-  oninput="showWorkers()"
->
+  <p class="small">
+    Učitaj Excel datoteku. Radnici se čitaju iz lista Sheet1,
+    odnosno iz prvog lista ako Sheet1 ne postoji.
+  </p>
 
-<p class="small" id="workerCount">
-Ukupno radnika: 0
-</p>
+  <input type="file" id="excelFile" accept=".xlsx,.xls">
 
-<div class="selection-actions">
-<button onclick="selectAll()">OZNAČI SVE</button>
-<button class="secondary" onclick="clearSelection()">PONIŠTI OZNAKE</button>
-<button class="print-button" onclick="printSelected()">ŠTAMPAJ OZNAČENE</button>
-<button class="print-button" onclick="printAll()">ŠTAMPAJ SVE</button>
-<button class="secondary" onclick="pdfSelected()">PDF – OZNAČENI</button>
-<button class="secondary" onclick="pdfAll()">PDF – SVI</button>
-<button class="excel-button" onclick="openExcelForm()">EXCEL OBRAZAC</button>
-</div>
+  <button class="secondary" onclick="downloadTemplate()">
+    Preuzmi Excel predložak
+  </button>
 
-<p class="small" id="selectionCount">Označeno radnika: 0</p>
+  <button onclick="downloadExcel()" id="exportBtn" disabled>
+    Preuzmi Excel evidenciju
+  </button>
 
-<div class="tablewrap">
+  <div class="status" id="status">
+    Prvo učitaj Excel datoteku.
+  </div>
 
-<table>
-
-<thead>
-<tr>
-<th class="checkbox-cell">Odabir</th>
-<th>Ime i prezime</th>
-<th>JMBG</th>
-<th>Adresa</th>
-<th>Općina</th>
-<th>Radnja</th>
-<th>Excel</th>
-</tr>
-</thead>
-
-<tbody id="workers">
-<tr>
-<td colspan="7">Učitaj Excel datoteku.</td>
-</tr>
-</tbody>
-
-</table>
-
-</div>
-
-<p class="small">
-Odaberi PRIJAVA ili ODJAVA. Obrazac JS3100E će automatski
-dobiti informaciju o odabranoj radnji.
-</p>
+  <div class="file-status" id="fileLocation">
+    <b>Podaci o Excel datoteci</b><br>
+    Datoteka još nije učitana.
+  </div>
 
 </section>
 
-<!-- 3. PODACI ŠKOLE -->
+<!-- 3. RADNICI -->
 <section class="panel">
 
-<h2>3. Podaci škole – obveznika uplate</h2>
+  <h2>3. Pretraga i odabir radnika</h2>
 
-<div class="school-data">
+  <input
+    id="search"
+    placeholder="Unesi ime, prezime ili JMBG..."
+    oninput="showWorkers()"
+  >
 
-<p><b>JU Mješovita srednja elektro-mašinska škola Lukavac</b></p>
+  <p class="small" id="workerCount">
+    Ukupno radnika: 0
+  </p>
 
-<p class="small">
-JIB: 4209142890004<br>
-Adresa: Školska 5, 75300 Lukavac<br>
-Telefon: 035/553-377<br>
-Email: ems.lukavac@montk.gov.ba
-</p>
+  <div class="selection-actions">
 
-</div>
+    <button onclick="selectAll()">OZNAČI SVE</button>
 
-<p class="small">
-Ovi podaci se automatski šalju u obrazac JS3100E.
-</p>
+    <button class="secondary" onclick="clearSelection()">
+      PONIŠTI OZNAKE
+    </button>
+
+    <button class="print-button" onclick="printSelected()">
+      ŠTAMPAJ OZNAČENE
+    </button>
+
+    <button class="print-button" onclick="printAll()">
+      ŠTAMPAJ SVE
+    </button>
+
+    <button class="secondary" onclick="pdfSelected()">
+      PDF – OZNAČENI
+    </button>
+
+    <button class="secondary" onclick="pdfAll()">
+      PDF – SVI
+    </button>
+
+    <button class="excel-button" onclick="openExcelForm()">
+      EXCEL OBRAZAC – OZNAČENI
+    </button>
+
+  </div>
+
+  <p class="small" id="selectionCount">
+    Označeno radnika: 0
+  </p>
+
+  <div class="tablewrap">
+
+    <table>
+
+      <thead>
+        <tr>
+          <th class="checkbox-cell">Odabir</th>
+          <th>Ime i prezime</th>
+          <th>JMBG</th>
+          <th>Adresa</th>
+          <th>Općina</th>
+          <th>Obrazac</th>
+          <th>Excel</th>
+        </tr>
+      </thead>
+
+      <tbody id="workers">
+        <tr>
+          <td colspan="7">Učitaj Excel datoteku.</td>
+        </tr>
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <p class="small">
+    Postupak PRIJAVA ili ODJAVA bira se na vrhu stranice.
+    Odabrani postupak automatski se prenosi u obrazac.
+  </p>
+
+</section>
+
+<!-- 4. PODACI ŠKOLE -->
+<section class="panel">
+
+  <h2>4. Podaci škole – obveznika uplate</h2>
+
+  <div class="school-data">
+
+    <p>
+      <b>JU Mješovita srednja elektro-mašinska škola Lukavac</b>
+    </p>
+
+    <p class="small">
+      JIB: 4209142890004<br>
+      Adresa: Školska 5, 75300 Lukavac<br>
+      Telefon: 035/553-377<br>
+      Email: ems.lukavac@montk.gov.ba
+    </p>
+
+  </div>
+
+  <p class="small">
+    Ovi podaci se automatski šalju u obrazac JS3100E.
+  </p>
 
 </section>
 
@@ -243,22 +377,47 @@ let workbook = null;
 let workers = [];
 let selectedWorkers = new Set();
 
+// GLOBALNI IZBOR POSTUPKA
+let selectedVrsta = "prijava";
+
+// IZBOR PRIJAVE ILI ODJAVE
+function setVrsta(value) {
+
+  selectedVrsta = value === "odjava" ? "odjava" : "prijava";
+
+  const info = document.getElementById("procedureInfo");
+
+  if (selectedVrsta === "odjava") {
+    info.textContent = "Trenutno odabrano: ODJAVA OSIGURANJA";
+  } else {
+    info.textContent = "Trenutno odabrano: PRIJAVA OSIGURANJA";
+  }
+
+}
+
 // NORMALIZACIJA NAZIVA KOLONA
 function norm(v) {
+
   return String(v ?? "")
     .toLowerCase()
     .trim()
     .replace(/[\s_\-./]/g, "");
+
 }
 
 // PRONALAŽENJE PODATKA U EXCELU
 function getValue(row, names) {
+
   for (const key of Object.keys(row)) {
+
     if (names.includes(norm(key))) {
       return row[key] ?? "";
     }
+
   }
+
   return "";
+
 }
 
 // DATUM IZ EXCELA
@@ -273,11 +432,15 @@ function excelDate(value) {
     value > 15000 &&
     value < 90000
   ) {
+
     const d = XLSX.SSF.parse_date_code(value);
 
     if (d) {
+
       return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`;
+
     }
+
   }
 
   const s = String(value ?? "").trim();
@@ -291,21 +454,28 @@ function excelDate(value) {
   );
 
   if (m) {
+
     return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+
   }
 
   return "";
+
 }
 
 // SIGURAN PRIKAZ TEKSTA
 function safe(v) {
+
   return String(v ?? "").replace(/[&<>"']/g, c => ({
+
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
+
   }[c]));
+
 }
 
 // PRIKAZ PODATAKA O DATOTECI
@@ -335,6 +505,7 @@ function displayFileInfo(info, restored = false) {
       : "<b>Datoteka je uspješno učitana.</b>"}
 
   `;
+
 }
 
 // UČITAVANJE EXCEL DATOTEKE
@@ -480,7 +651,10 @@ document.getElementById("excelFile")
 
     } catch(storageError) {
 
-      console.warn("Podaci o datoteci nisu zapamćeni.", storageError);
+      console.warn(
+        "Podaci o datoteci nisu zapamćeni.",
+        storageError
+      );
 
     }
 
@@ -555,24 +729,16 @@ function showWorkers() {
         <td>${safe(x.w.opcina)}</td>
 
         <td class="actions">
-
-          <button
-            onclick="openForm(${x.i}, 'prijava')">
-            PRIJAVA
+          <button onclick="openForm(${x.i})">
+            OTVORI OBRAZAC
           </button>
-
-          <button
-            class="deregister"
-            onclick="openForm(${x.i}, 'odjava')">
-            ODJAVA
-          </button>
-
         </td>
 
         <td>
           <button
             class="excel-button"
-            onclick="openExcelForm(${x.i})">
+            onclick="openExcelForm(${x.i})"
+          >
             EXCEL
           </button>
         </td>
@@ -646,12 +812,8 @@ function getSelectedWorkers() {
 
 }
 
-// OTVARANJE OBRASCA
-function openForm(i, vrsta) {
-
-  const w = workers[i];
-
-  if (!w) return;
+// PRIPREMA PODATAKA ZA OBRAZAC
+function makeFormParams(w) {
 
   const data = {
 
@@ -668,7 +830,8 @@ function openForm(i, vrsta) {
     djevojacko: w.djevojacko,
     emailRadnik: w.email,
 
-    vrsta: vrsta
+    // GLOBALNI IZBOR POSTUPKA
+    vrsta: selectedVrsta
 
   };
 
@@ -677,6 +840,19 @@ function openForm(i, vrsta) {
   Object.entries(data).forEach(([k,v]) => {
     params.set(k, String(v ?? ""));
   });
+
+  return params;
+
+}
+
+// OTVARANJE OBRASCA ZA JEDNOG RADNIKA
+function openForm(i) {
+
+  const w = workers[i];
+
+  if (!w) return;
+
+  const params = makeFormParams(w);
 
   const url =
     "./OBRAZAC_JS3100_IZVJESTAJ.html?" +
@@ -715,6 +891,9 @@ function openExcelForm(i) {
 
   params.set("workers", JSON.stringify(data));
 
+  // PRENOS GLOBALNOG IZBORA U EXCEL OBRAZAC
+  params.set("vrsta", selectedVrsta);
+
   window.open(
     "./EXCELOBRAZAC_JS3100_IZVJESTAJ.html?" + params.toString(),
     "_blank"
@@ -736,25 +915,7 @@ function printWorkers(list) {
 
     const w = x.worker;
 
-    const params = new URLSearchParams();
-
-    Object.entries({
-      ime: w.ime,
-      prezime: w.prezime,
-      jmbg: w.jmbg,
-      adresa: w.adresa,
-      opcina: w.opcina,
-      telefon: w.telefon,
-      datumRodjenja: w.datumRodjenja,
-      spol: w.spol,
-      sprema: w.sprema,
-      zanimanje: w.zanimanje,
-      djevojacko: w.djevojacko,
-      emailRadnik: w.email,
-      vrsta: "prijava"
-    }).forEach(([k,v]) => {
-      params.set(k, String(v ?? ""));
-    });
+    const params = makeFormParams(w);
 
     windows.push(
       "./OBRAZAC_JS3100_IZVJESTAJ.html?" + params.toString()
@@ -763,8 +924,13 @@ function printWorkers(list) {
   });
 
   if (list.length === 1) {
+
     const win = window.open(windows[0], "_blank");
-    if (!win) alert("Dozvoli otvaranje iskačućih prozora u pregledniku.");
+
+    if (!win) {
+      alert("Dozvoli otvaranje iskačućih prozora u pregledniku.");
+    }
+
     return;
   }
 
@@ -779,27 +945,35 @@ function printWorkers(list) {
 
 // ŠTAMPAJ OZNAČENE
 function printSelected() {
+
   printWorkers(getSelectedWorkers());
+
 }
 
 // ŠTAMPAJ SVE
 function printAll() {
+
   printWorkers(
     workers.map((worker,index) => ({
       worker,
       index
     }))
   );
+
 }
 
 // PDF – OTVARA OBRASCE ZA ŠTAMPU U PDF
 function pdfSelected() {
+
   printSelected();
+
 }
 
 // PDF – SVI
 function pdfAll() {
+
   printAll();
+
 }
 
 // EXCEL PREDLOŽAK
@@ -881,6 +1055,9 @@ function downloadExcel() {
 
 // PRIKAZ POSLJEDNJE ZAPAMĆENE DATOTEKE
 window.addEventListener("DOMContentLoaded", function() {
+
+  // Postavi početni izbor postupka
+  setVrsta(selectedVrsta);
 
   try {
 
