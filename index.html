@@ -300,10 +300,12 @@ function parseDate8(d) {
 }
 
 function workerKey(w) {
-  if (w.recordId) return "rec:" + String(w.recordId).trim().toLowerCase();
   const jmbg = String(w.jmbg || "").trim();
-  if (jmbg) return "jmbg:" + jmbg;
-  return "name:" + [w.ime, w.prezime].map(v => String(v || "").trim().toLowerCase()).join("|");
+  const ime = String(w.ime || "").trim().toLowerCase();
+  const prezime = String(w.prezime || "").trim().toLowerCase();
+  if (jmbg && (ime || prezime)) return `jmbg:${jmbg}|${ime}|${prezime}`;
+  if (w.recordId) return `rec:${String(w.recordId).trim().toLowerCase()}`;
+  return `name:${ime}|${prezime}`;
 }
 
 function mergeWorkerObjects(existing, incoming) {
@@ -315,7 +317,7 @@ function mergeWorkerObjects(existing, incoming) {
   return merged;
 }
 
-/* Prošireni parser za postojeće JS3100 Excel obrasce */
+/* Prošireni parser za JS3100 Excel obrasce (npr. ALMA T..xls) */
 function izdvojiJs3100Podatke(ws,nazivFajla,nazivLista) {
   const range = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
   const zapis = {
@@ -390,8 +392,8 @@ function izdvojiJs3100Podatke(ws,nazivFajla,nazivLista) {
       if (t.includes("datum rođenja")) zapis.datumRodjenja=parseDate8(digitsInRow(ws,r+1,35,80));
 
       if (t==="spol") {
-        const z=cellVal(ws,r+1,60).toLowerCase();
-        const m=cellVal(ws,r+1,111).toLowerCase();
+        const z=(cellVal(ws,r+1,60)||cellVal(ws,r+1,58)).toLowerCase();
+        const m=(cellVal(ws,r+1,111)||cellVal(ws,r+1,110)).toLowerCase();
         if(z==="x") zapis.spol="Ženski";
         else if(m==="x") zapis.spol="Muški";
       }
@@ -427,8 +429,10 @@ function izdvojiJs3100Podatke(ws,nazivFajla,nazivLista) {
       }
 
       if (t.includes("dnevno radno vrijeme")) {
-        zapis.radniSati=digitsInRow(ws,r+1,45,65).slice(0,2);
-        zapis.radneMinute=digitsInRow(ws,r+1,70,90).slice(0,2);
+        const satiRaw = digitsInRow(ws,r+1,45,65);
+        const minRaw = digitsInRow(ws,r+1,70,90);
+        if (satiRaw) zapis.radniSati = satiRaw.slice(-2).padStart(2,"0");
+        if (minRaw) zapis.radneMinute = minRaw.slice(-2).padStart(2,"0");
       }
 
       if (t.includes("osnova osiguranja")) zapis.osnovOsiguranja=cellVal(ws,r,37)||cellVal(ws,r+1,37);
@@ -530,7 +534,7 @@ async function importExcelFiles(fileList,replaceExisting=false) {
               jmbg:zapis.jmb,
               adresa:zapis.adresaPrebivalista,
               opcina:zapis.opcinaPrebivalista,
-              telefon:zapis.telefonObveznika||"",
+              telefon:"",
               datumRodjenja:zapis.datumRodjenja,
               spol:zapis.spol,
               sprema:zapis.strucnaSprema||"",
@@ -756,6 +760,13 @@ function deleteCurrentWorker() {
   deleteWorkersByIndices([currentWorkerIndex]);
 }
 
+function deleteSingleFromTable(i) {
+  const w=workers[i];
+  if(!w) return;
+  if(!confirm(`Da li zaista želiš obrisati radnika: ${w.ime||""} ${w.prezime||""}?`)) return;
+  deleteWorkersByIndices([i]);
+}
+
 function showWorkers() {
   const q=document.getElementById("search").value.toLowerCase().trim();
   const found=workers.map((w,i)=>({w,i})).filter(x=>
@@ -787,13 +798,6 @@ function showWorkers() {
     :`<tr><td colspan="7">Nema pronađenih radnika.</td></tr>`;
 
   updateSelectionCount();
-}
-
-function deleteSingleFromTable(i) {
-  const w=workers[i];
-  if(!w) return;
-  if(!confirm(`Da li zaista želiš obrisati radnika: ${w.ime||""} ${w.prezime||""}?`)) return;
-  deleteWorkersByIndices([i]);
 }
 
 function toggleWorker(i,checked) {
